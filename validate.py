@@ -134,6 +134,14 @@ def main() -> None:
                 url = str((node.get("parameters") or {}).get("url") or "")
                 if "maxTotalChargeUsd" not in url or "maxItems" not in url:
                     fail(f"{folder} {node['name']} is missing spending caps")
+        ready = (workflow.get("connections") or {}).get("Ready to use") or {}
+        seen_targets = []
+        for branch in ready.get("main") or []:
+            for target in branch or []:
+                dest = target.get("node")
+                if dest in seen_targets:
+                    fail(f"{folder} Ready to use connects more than one branch to {dest}")
+                seen_targets.append(dest)
         print(f"TEMPLATE OK  {folder}")
 
     print("All checks passed.")

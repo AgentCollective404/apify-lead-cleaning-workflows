@@ -1483,7 +1483,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const seen = new Set();\nconst rows = [];\nfor (const item of $input.all()) {\n  const key = String(item.json.dedupe_key || '');\n  if (key && seen.has(key)) continue;\n  if (key) seen.add(key);\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  rows.push({ json: out });\n}\nreturn rows;\n"
+        "jsCode": "const seen = new Set();\nconst rows = [];\nfor (const item of $input.all()) {\n  const status = String(item.json.record_status || '');\n  if (status !== 'clean' && status !== 'partially_verified') continue;\n  const key = String(item.json.dedupe_key || '');\n  if (key && seen.has(key)) continue;\n  if (key) seen.add(key);\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  rows.push({ json: out });\n}\nreturn rows;\n"
       },
       "id": "f669db34-b4bb-5938-bb70-1ce776602557",
       "name": "Prepare sheet rows",
@@ -2352,26 +2352,19 @@
             "node": "Ready to use",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Prepare sheet rows",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
     },
     "Ready to use": {
       "main": [
-        [
-          {
-            "node": "Prepare sheet rows",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Prepare sheet rows",
-            "type": "main",
-            "index": 0
-          }
-        ],
+        [],
+        [],
         [
           {
             "node": "Prepare review CSV",
