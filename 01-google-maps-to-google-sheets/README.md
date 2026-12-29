@@ -173,4 +173,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed on commit `7228571` (service-account credential used for the test; OAuth2 in the template). The check-once store version is pending a live retest.
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Template 01 passed a live retest on Dec 29, 2026. That retest covered the Google Sheets write, duplicate skip, forced reprocess, deterioration update, and manual-start-then-webhook check-once. The retest used a service-account credential; the template ships with OAuth2.

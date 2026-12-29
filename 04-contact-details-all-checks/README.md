@@ -132,4 +132,4 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The check-once store version is pending a live retest.
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The shared check-once logic passed live in template 01. This template passed the earlier live tests and a local n8n run against a stub on the current version.

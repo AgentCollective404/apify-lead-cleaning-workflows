@@ -212,6 +212,12 @@ def main() -> None:
             fail(f"{folder} default scraper spending cap must be 1")
         if "Overview" not in names:
             fail(f"{folder} is missing the overview sticky note")
+        for node in workflow["nodes"]:
+            if node.get("type") != "n8n-nodes-base.stickyNote" or node.get("name") == "Overview":
+                continue
+            words = str((node.get("parameters") or {}).get("content") or "").split()
+            if len(words) > 50:
+                fail(f"{folder} sticky note {node['name']} is {len(words)} words; section notes must be 50 words or fewer")
         if folder == "01-google-maps-to-google-sheets":
             if workflow.get("name") != "Find and Validate Google Maps Business Leads with Apify and Google Sheets":
                 fail("template 01 workflow name is out of date")
@@ -226,7 +232,7 @@ def main() -> None:
             prepare_upsert = next(node for node in workflow["nodes"] if node["name"] == "Prepare sheet rows")
             update_code = prepare_update["parameters"]["jsCode"]
             mapped = ((update.get("parameters") or {}).get("columns") or {}).get("value") or {}
-            for field in ("email", "email_status", "phone", "phone_status", "website", "website_status", "record_status", "review_reason", "last_checked_at"):
+            for field in ("email", "email_status", "phone", "phone_status", "website", "website_status", "source_dataset", "record_status", "review_reason", "last_checked_at"):
                 if field not in update_code or field not in mapped:
                     fail(f"template 01 deteriorated update must write current {field}")
             if "requires_review" not in update_code:
