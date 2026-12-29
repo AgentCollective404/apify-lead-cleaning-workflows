@@ -186,11 +186,57 @@ const leads = Array.from({ length: 100 }, (_, index) => ({
   firstName: 'Lead',
   lastName: String(index),
 }));
-const withNotice = leads.concat([{ message: 'Please leave a review for this Actor.' }]);
+const liveNotice = {
+  firstName: '🟢 Your feedback matters alot! Please leave a 5-star review to support ⭐⭐⭐⭐⭐',
+};
+const reviewCompanyLead = {
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@example.com',
+  organizationName: 'Review Analytics LLC',
+  organizationDescription: 'We help shops collect customer review feedback.',
+};
+const withNotice = leads.concat([
+  { message: 'Please leave a review for this Actor.' },
+  liveNotice,
+  reviewCompanyLead,
+]);
 const keptLeads = filterSourceRecords(withNotice, '03-leads-email-verification-csv');
-assert.strictEqual(keptLeads.length, 100);
-assert.ok(keptLeads.length <= 100);
+assert.strictEqual(keptLeads.length, 101);
+assert.ok(!keptLeads.includes(liveNotice));
+assert.ok(keptLeads.includes(reviewCompanyLead));
+assert.strictEqual(filterSourceRecords(leads.concat([liveNotice]), '03-leads-email-verification-csv').length, 100);
 console.log('PASS notice rows are dropped before the maxRecords count');
+
+assert.strictEqual(
+  filterSourceRecords(
+    [{ placeId: 'ChIJ1', title: 'Corner Cafe', description: 'Customers leave glowing review comments.' }],
+    '01-google-maps-to-google-sheets'
+  ).length,
+  1
+);
+assert.strictEqual(
+  filterSourceRecords(
+    [{ pageId: '123', title: 'Corner Cafe', facebookUrl: 'https://www.facebook.com/corner' }],
+    '02-facebook-pages-contact-checks'
+  ).length,
+  1
+);
+assert.strictEqual(
+  filterSourceRecords(
+    [{ domain: 'example.com', originalStartUrl: 'https://example.com', emails: ['hello@example.com'] }],
+    '04-contact-details-all-checks'
+  ).length,
+  1
+);
+assert.strictEqual(
+  filterSourceRecords(
+    [{ id: '99', name: 'Example Co', linkedinUrl: 'https://www.linkedin.com/company/example' }],
+    '05-linkedin-companies-phone-website'
+  ).length,
+  1
+);
+console.log('PASS valid records from the other templates are kept');
 
 const unavailable = [
   { url: 'https://www.facebook.com/missing-one', error: 'not available' },

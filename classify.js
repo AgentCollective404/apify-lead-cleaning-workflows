@@ -124,7 +124,7 @@ function stableKey(row, template) {
 const SOURCE_FIELDS = {
   '01-google-maps-to-google-sheets': ['placeId', 'title', 'url', 'website', 'phone', 'phoneUnformatted', 'emails', 'address'],
   '02-facebook-pages-contact-checks': ['pageId', 'title', 'facebookUrl', 'url', 'website', 'websites', 'email', 'phone', 'address'],
-  '03-leads-email-verification-csv': ['email', 'firstName', 'lastName', 'organizationName', 'linkedinUrl', 'phone', 'organizationWebsite', 'title'],
+  '03-leads-email-verification-csv': ['email', 'lastName', 'organizationName', 'company', 'linkedinUrl', 'linkedin_url', 'employee_id', 'employeeId', 'phone', 'organizationWebsite'],
   '04-contact-details-all-checks': ['domain', 'originalStartUrl', 'emails', 'phones', 'url'],
   '05-linkedin-companies-phone-website': ['id', 'name', 'linkedinUrl', 'website', 'phone', 'url'],
 };
@@ -153,11 +153,18 @@ function sourceErrorText(item) {
 }
 
 function isNoticeRow(item) {
-  const blob = JSON.stringify(item || {}).toLowerCase();
-  if (blob.includes('please leave a review') || blob.includes('leave a review')) return true;
+  const blob = JSON.stringify(item || {});
+  if (/leave a .{0,20}review/i.test(blob)) return true;
+  if (/feedback matters/i.test(blob)) return true;
+  if (/[⭐★]/u.test(blob) && /review/i.test(blob)) return true;
   const keys = Object.keys(item || {});
   const messageOnly = keys.length > 0 && keys.every((key) => ['message', 'notice', 'text', 'warning', 'info'].includes(key));
   return messageOnly;
+}
+
+function hasRequiredLeadField(item) {
+  const fields = ['email', 'lastName', 'organizationName', 'company', 'linkedinUrl', 'linkedin_url', 'employee_id', 'employeeId'];
+  return fields.some((field) => fieldText(item && item[field]));
 }
 
 function isUnavailableSource(item) {
@@ -177,8 +184,11 @@ function hasIdentifyingField(item, template) {
 
 function keepSourceRecord(item, template) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
-  if (isNoticeRow(item)) return false;
-  if (hasIdentifyingField(item, template)) return true;
+  const leadsTemplate = template === '03-leads-email-verification-csv';
+  const hasRequired = leadsTemplate ? hasRequiredLeadField(item) : hasIdentifyingField(item, template);
+  if (isNoticeRow(item) && !hasRequired) return false;
+  if (leadsTemplate && !hasRequired) return false;
+  if (hasIdentifyingField(item, template) || hasRequired) return true;
   return Boolean(isUnavailableSource(item) && sourceInputUrl(item));
 }
 
