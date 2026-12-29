@@ -1,10 +1,22 @@
 # Contact Details Scraper → contact validation
 
-Collect contact details from a list of websites, check every listed email and phone number and each website, and export clean and review CSV files.
+Collect contact details from a list of websites, check every listed email and phone number and each website, and export three CSV files: clean, partially verified, and requires review.
 
 Source: [vdrmota/contact-info-scraper](https://apify.com/vdrmota/contact-info-scraper).
 
-Validation Actors: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner), [Bulk Phone Number Validator](https://apify.com/agentcollective/bulk-phone-number-validator), [Lead Website Status Checker](https://apify.com/agentcollective/lead-website-status-checker).
+Validation Actors from Agent Assurance: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner), [Bulk Phone Number Validator](https://apify.com/agentcollective/bulk-phone-number-validator), [Lead Website Status Checker](https://apify.com/agentcollective/lead-website-status-checker). The Apify URLs keep the `agentcollective` account handle.
+
+## What runs where
+
+| Feature | Full n8n workflow | Standalone Apify integration |
+|---|---|---|
+| Check `originalStartUrl`, then `domain` | Yes | No. A direct website check reads `domain` and then `url`, not `originalStartUrl`. Use n8n. |
+| Check every listed email and phone | Yes | Yes, as separate Actor runs |
+| Three-way classification | Yes | No |
+| Skip a repeated webhook before paid checks | Yes | No |
+| Dedupe CSV rows on `dedupe_key` | Yes | No |
+
+The recommended website check needs n8n. Do not treat the standalone Apify route as full coverage for this template.
 
 ## Files
 
@@ -16,11 +28,40 @@ Validation Actors: [Email Verifier Lead Cleaner](https://apify.com/agentcollecti
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
 3. Edit **Configure workflow**, replace any `REPLACE_WITH_...` values, and adjust `scraperInput`.
-4. After a run, download files from **Download clean CSV** and **Download review CSV**.
+4. After a run, download **Download clean CSV**, **Download partially verified CSV**, and **Download review CSV**.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
 
-A clean row has at least one email recommended as **Send** or at least one phone number marked **keep**. Clean rows leave out checked contact values that did not pass. Review rows retain the original contact values. `review_reason` lists any missing or questionable fields. If a group has no rows, its output node produces no file.
+## Checks and limits
+
+This template runs website, email, and phone checks.
+
+- Phone validation checks **format only**. It does not check whether a line is live, active, or assigned. Numbers without a country code use `defaultCountry`, initially US.
+- Website status is not a trust guarantee. A response only shows that the site answered at that moment. It does not prove ownership.
+- Email verification cannot guarantee deliverability. Role-based and catch-all addresses can be marked risky.
+- Scraping costs are separate and extra to the validation prices.
+
+## Classification
+
+`Combine results` sets `record_status` with these rules:
+
+- `clean`: every check that ran for that record passed, including every listed email. The phone check uses the first listed number.
+- `partially_verified`: at least one channel passed, but another check failed or was not checked. A valid-format phone with an invalid or missing email is `partially_verified`, not `clean`.
+- `requires_review`: no channel passed; the primary channel is risky; or the website check failed while email or phone passed.
+
+Email is the primary channel. A risky email goes to `requires_review` even if a phone format is valid.
+
+## Duplicate protection
+
+Protected:
+
+- A repeated Apify webhook with the same run ID or dataset ID is skipped before any validation Actor starts.
+- Each CSV keeps the first row for each `dedupe_key`, which is the site `domain` when present.
+
+Not protected:
+
+- A manual rerun calls the Actors again and writes new CSV files.
+- Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 
 ## Input field mapping
 
@@ -28,9 +69,7 @@ A clean row has at least one email recommended as **Send** or at least one phone
 |---|---|---|---|
 | Website | `originalStartUrl` → `domain` | `agentcollective/lead-website-status-checker` → `websites[].website` | Use the first non-empty value in this order; check one value per record. |
 | Email | `emails` | `agentcollective/email-verifier-lead-cleaner` → `leads[].email` | Check all listed addresses. |
-| Phone | `phones` | `agentcollective/bulk-phone-number-validator` → `phones[].phone` | Use this field only. |
-
-Arrows between scraper fields show fallback order.
+| Phone | `phones` | `agentcollective/bulk-phone-number-validator` → `phones[].phone` | Use the first listed number. |
 
 Other copied fields:
 
@@ -38,44 +77,19 @@ Other copied fields:
 - `name` ← `domain`
 - `profile_url` ← `originalStartUrl`
 
-Output columns: `source_id`, `name`, `profile_url`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`.
-
-The workflow sends each distinct value once and attaches the result to every matching original record. Missing values are skipped.
+Output columns: `source_id`, `name`, `profile_url`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`, `dedupe_key`.
 
 ## Connect an existing scraper in Apify
 
-**Option A: filter and combine results with n8n (recommended).**
-
-1. Create a separate Header Auth credential with **Name** `X-Workflow-Secret` and a long random secret as **Value**. Select it in **Receive Apify completion**.
-2. In **Read Apify completion**, adjust the settings and set its own `approvedToRunPaidChecks` to `true`.
-3. Activate the n8n workflow and copy the production URL of **Receive Apify completion**.
-4. In Apify, open the scraper → **Integrations** and add a webhook for **Run succeeded**. Use the URL, payload and header from `safeApifyToN8n.body` in `apify-integration.json`, entering your shared secret in Apify. The payload passes `{{resource.defaultDatasetId}}`.
-5. To use the API instead, send only the chosen `body` object to `POST https://api.apify.com/v2/webhooks`. Set `isEnabled` to true only when ready.
+**Option A: n8n (recommended).** Follow the webhook steps in `apify-integration.json`.
 
 **Option B: direct Actor-to-Actor integrations.**
 
-In the scraper's **Integrations** tab, add the target Actor, choose **Run succeeded**, and paste the corresponding input. Enable interpolation of variables if Apify shows that option.
-
 - **Website**: do **not** create a direct website integration on the raw dataset; use option A.
-- **Email**: connect to `agentcollective/email-verifier-lead-cleaner` using its `consoleSetup.actorInput` in `apify-integration.json`.
-- **Phone**: connect to `agentcollective/bulk-phone-number-validator` using its `consoleSetup.actorInput` in `apify-integration.json`.
+- **Email**: connect to `agentcollective/email-verifier-lead-cleaner`.
+- **Phone**: connect to `agentcollective/bulk-phone-number-validator`.
 
-Example input:
-
-```json
-{
-  "datasetId": "{{resource.defaultDatasetId}}",
-  "enableSmtpCheck": true,
-  "fixCommonTypos": true,
-  "deduplicateBy": "email",
-  "removeDuplicates": true,
-  "removeInvalid": false
-}
-```
-
-The JSON file also contains API webhook requests. These send only the validation input and omit the extra `payload` used by the Console integration screen. Apify documents that such webhooks still work but may appear as regular webhooks. All supplied webhooks are disabled.
-
-Direct integrations run independently from the original scraper. They cannot filter or rename fields, create separate result datasets, and may charge for missing values. Use only one connection option to avoid duplicate charges.
+Direct integrations cannot apply the documented website mapping, classify rows, or prevent a repeated paid run.
 
 ## Cost per 1,000 records
 
@@ -86,20 +100,14 @@ Direct integrations run independently from the original scraper. They cannot fil
 | Phone | $0.80 |
 | **Total** | **$2.54** |
 
-Assumes 1,000 records with one value per check. Excludes scraping, optional enrichment, other Apify charges and n8n hosting. Missing and duplicate values reduce n8n costs; multiple emails per record increase them. Prices recorded December 29, 2026.
+Assumes 1,000 records with one value per check. Scraping costs are separate and extra. Multiple emails or phones per record increase validation cost. Prices recorded December 29, 2026.
 
-Verified Web Extract is not run by this template. If added separately, it accepts only `url` or up to 50 URLs in `urls`, not `datasetId`. Its price is $0.85 per 1,000 basic pages or $3.00 per 1,000 verified pages.
+## Notes
 
-## Notes and limits
-
-- The website check uses originalStartUrl, falling back to domain. Both contact email and phone arrays are checked in full, with duplicate values checked only once per workflow run.
-- Numbers in phonesUncertain are not sent for checking. Optional paid leadsEnrichment contacts are nested and are not included.
-- Keep mergeContacts true to get one row per starting website.
-- Phone validation checks **format only**. It does not confirm that a number is active or assigned. Numbers without a country code use `defaultCountry`, initially US.
-- Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
-- Website checking shows whether a site responded at that moment. It is not a trust guarantee and does not prove ownership.
-- The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
-- Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
-- Rerunning creates new CSV files. Apify can deliver a webhook more than once.
+- Numbers in `phonesUncertain` are not sent for checking. Optional paid `leadsEnrichment` contacts are nested and are not included.
+- Keep `mergeContacts` true to get one row per starting website.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
-- Checked offline with sample data. Not imported into a live n8n instance or executed on Apify.
+
+## Testing status
+
+Validated offline only, with no end-to-end production run yet. Not imported into a live n8n instance or executed on Apify.

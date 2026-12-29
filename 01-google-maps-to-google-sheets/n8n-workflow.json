@@ -1,5 +1,5 @@
 {
-  "name": "Google Maps Scraper — contact validation",
+  "name": "Google Maps Scraper \u2014 contact validation",
   "nodes": [
     {
       "parameters": {},
@@ -55,7 +55,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// These settings apply only when Apify triggers this workflow.\nconst config = {\n  \"scraperInput\": {\n    \"searchStringsArray\": [\n      \"plumber\"\n    ],\n    \"locationQuery\": \"Philadelphia, USA\",\n    \"maxCrawledPlacesPerSearch\": 10,\n    \"scrapeContacts\": false\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nconst body = $input.first().json.body || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"nwua9Gu5YrADL7ZDj\") {\n  throw new Error('Expected a successful run notification from compass/crawler-google-places.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nreturn [{ json: { config } }];"
+        "jsCode": "// These settings apply only when Apify triggers this workflow.\nconst config = {\n  \"scraperInput\": {\n    \"searchStringsArray\": [\n      \"plumber\"\n    ],\n    \"locationQuery\": \"Philadelphia, USA\",\n    \"maxCrawledPlacesPerSearch\": 10,\n    \"scrapeContacts\": false\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nconst body = $input.first().json.body || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"nwua9Gu5YrADL7ZDj\") {\n  throw new Error('Expected a successful run notification from compass/crawler-google-places.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];"
       },
       "id": "19de8cf6-3e2a-5b6a-b658-b4dccda2360b",
       "name": "Read Apify completion",
@@ -1202,7 +1202,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $input.first().json;\nconst M = {\"values\": {\"website\": [\"website\"], \"email\": [\"emails\"], \"phone\": [\"phoneUnformatted\", \"phone\", \"phones\"]}, \"meta\": {\"source_id\": [\"placeId\"], \"name\": [\"title\"], \"profile_url\": [\"url\"], \"address\": [\"address\"], \"city\": [\"city\"], \"country\": [\"countryCode\"]}, \"display\": {}, \"checks\": [\"website\", \"email\", \"phone\"]};\nconst checks = M.checks;\nconst missing = { status: 'missing_result', action: 'review', reason: 'No validation result returned' };\nconst rows = [];\nconst seenEmails = new Set();\nfor (const r of s.records) {\n  const row = { ...r.meta };\n  if (checks.length === 1 && checks[0] === 'email') {\n    row.name = [row.first_name || '', row.last_name || ''].filter(Boolean).join(' ');\n  }\n  const review = { ...row };\n  const reasons = [];\n  let useful = false;\n  for (const c of ['email','phone','website']) {\n    const vals = r.contact[c] || [];\n    if (!checks.includes(c)) {\n      if (Object.prototype.hasOwnProperty.call(M.display, c)) {\n        row[c] = review[c] = vals.join('; ');\n        row[c + '_status'] = review[c + '_status'] = vals.length ? 'not_checked' : 'not_provided';\n      }\n      continue;\n    }\n    const results = vals.map(v => ({ value: v, ...(s.results[c][v] || missing) }));\n    const isGood = x => c === 'email' ? x.action === 'Send' : x.action === 'keep';\n    const good = results.filter(isGood);\n    const display = x => c === 'email' ? x.value : (x.normalized || x.value);\n    row[c] = c === 'email' ? good.map(display).join('; ') : (good.length ? display(good[0]) : '');\n    review[c] = vals.join('; ');\n    const status = results.length\n      ? results.map(x => c === 'email' && results.length > 1 ? x.value + ': ' + x.status : x.status).join('; ')\n      : 'not_provided';\n    row[c + '_status'] = review[c + '_status'] = status;\n    if (c === 'email') {\n      row.email_suggestion = review.email_suggestion = results.map(x => x.suggestion).filter(Boolean).join('; ');\n    }\n    if (!vals.length) reasons.push(c + ': not provided');\n    for (const x of results) {\n      if (!isGood(x)) reasons.push(c + ': ' + x.value + ' (' + x.status + (x.reason ? ', ' + x.reason : '') + ')');\n    }\n    if (good.length && (c !== 'website' || M.linkedin)) useful = true;\n  }\n  if (r.closed) reasons.push('Business permanently closed');\n  let clean = useful && !r.closed;\n  if (checks.length === 1 && checks[0] === 'email' && clean) {\n    if (seenEmails.has(row.email)) { clean = false; reasons.push('email: duplicate'); }\n    else seenEmails.add(row.email);\n  }\n  const selected = clean ? row : review;\n  selected.record_status = clean ? 'clean' : 'review';\n  selected.review_reason = reasons.join('; ');\n  selected.source_dataset = s.sourceDatasetId;\n  rows.push(selected);\n}\nreturn rows.map(json => ({ json }));"
+        "jsCode": "function primaryChannel(checks) {\n  if (checks.includes('email')) return 'email';\n  if (checks.includes('phone')) return 'phone';\n  return 'website';\n}\n\nfunction emailOutcome(result) {\n  const action = String((result && result.action) || '').trim();\n  const status = String((result && result.status) || '').toLowerCase();\n  const reason = String((result && result.reason) || '').toLowerCase();\n  if (action === 'Send') return 'pass';\n  const riskyHint = [action, status, reason].join(' ');\n  if (\n    action === 'Review' ||\n    riskyHint.includes('risky') ||\n    riskyHint.includes('catch') ||\n    riskyHint.includes('role') ||\n    riskyHint.includes('unknown') ||\n    riskyHint.includes('accept_all')\n  ) {\n    return 'risky';\n  }\n  return 'fail';\n}\n\nfunction channelOutcome(check, values, resultsByValue, checkRan) {\n  if (!values || !values.length) return 'missing';\n  if (!checkRan) return 'unchecked';\n  const outcomes = values.map((value) => {\n    const result = (resultsByValue && resultsByValue[value]) || null;\n    if (!result) return 'fail';\n    if (check === 'email') return emailOutcome(result);\n    return result.action === 'keep' ? 'pass' : 'fail';\n  });\n  if (outcomes.every((item) => item === 'pass')) return 'pass';\n  if (outcomes.some((item) => item === 'pass') || outcomes.some((item) => item === 'partial')) {\n    return outcomes.some((item) => item === 'risky') ? 'risky' : 'partial';\n  }\n  if (outcomes.some((item) => item === 'risky')) return 'risky';\n  return 'fail';\n}\n\nfunction classifyRecord(input) {\n  const checks = input.checks || [];\n  const channelOutcomes = input.channelOutcomes || {};\n  const reasons = Array.isArray(input.reasons) ? input.reasons.slice() : [];\n  const primary = primaryChannel(checks);\n  const outcomes = checks.map((check) => channelOutcomes[check] || 'missing');\n  const anyPass = outcomes.some((item) => item === 'pass' || item === 'partial');\n  const allPass = checks.length > 0 && outcomes.every((item) => item === 'pass');\n  const primaryOutcome = channelOutcomes[primary] || 'missing';\n  const websiteFailed = checks.includes('website') && channelOutcomes.website === 'fail';\n  const contactPassed = ['email', 'phone'].some((check) => {\n    const outcome = channelOutcomes[check];\n    return outcome === 'pass' || outcome === 'partial';\n  });\n  const conflict = Boolean(input.closed) || (websiteFailed && contactPassed);\n\n  if (input.closed) reasons.push('Business permanently closed');\n  if (input.duplicateEmail) reasons.push('email: duplicate');\n  if (websiteFailed && contactPassed) {\n    reasons.push('conflicting signals: website check failed while email or phone passed');\n  }\n  if (primaryOutcome === 'risky') {\n    reasons.push(primary + ': risky result on the primary channel');\n  }\n\n  let record_status = 'requires_review';\n  if (input.closed || input.duplicateEmail || conflict || primaryOutcome === 'risky' || !anyPass) {\n    record_status = 'requires_review';\n  } else if (allPass) {\n    record_status = 'clean';\n  } else {\n    record_status = 'partially_verified';\n  }\n\n  return { record_status, reasons, primary };\n}\n\nfunction stableKey(row, template) {\n  const sourceId = String((row && row.source_id) || '').trim();\n  if (sourceId) return 'id:' + sourceId;\n  const email = String((row && row.email) || '')\n    .split(';')[0]\n    .trim()\n    .toLowerCase();\n  if (email) return 'email:' + email;\n  const website = String((row && row.website) || '')\n    .split(';')[0]\n    .trim()\n    .toLowerCase()\n    .replace(/^https?:\\/\\//, '')\n    .replace(/\\/$/, '');\n  if (website) return 'website:' + website;\n  const phone = String((row && row.phone) || '')\n    .split(';')[0]\n    .replace(/[^\\d+]/g, '');\n  if (phone) return 'phone:' + phone;\n  return 'template:' + String(template || 'unknown');\n}\n\nconst s = $input.first().json;\nconst M = {\"values\": {\"website\": [\"website\"], \"email\": [\"emails\"], \"phone\": [\"phoneUnformatted\", \"phone\", \"phones\"]}, \"meta\": {\"source_id\": [\"placeId\"], \"name\": [\"title\"], \"profile_url\": [\"url\"], \"address\": [\"address\"], \"city\": [\"city\"], \"country\": [\"countryCode\"]}, \"display\": {}, \"checks\": [\"website\", \"email\", \"phone\"]};\nconst checks = M.checks;\nconst missing = { status: 'missing_result', action: 'review', reason: 'No validation result returned' };\nconst rows = [];\nconst seenEmails = new Set();\nconst checkRan = {};\nfor (const c of checks) {\n  checkRan[c] = Boolean(s.jobs && s.jobs[c] && s.jobs[c].length);\n}\nfor (const r of s.records) {\n  const row = { ...r.meta };\n  if (checks.length === 1 && checks[0] === 'email') {\n    row.name = [row.first_name || '', row.last_name || ''].filter(Boolean).join(' ');\n  }\n  const reasons = [];\n  const channelOutcomes = {};\n  for (const c of ['email', 'phone', 'website']) {\n    const vals = r.contact[c] || [];\n    if (!checks.includes(c)) {\n      if (Object.prototype.hasOwnProperty.call(M.display, c)) {\n        row[c] = vals.join('; ');\n        row[c + '_status'] = vals.length ? 'not_checked' : 'not_provided';\n      }\n      continue;\n    }\n    const results = vals.map(v => ({ value: v, ...(s.results[c][v] || missing) }));\n    const display = x => c === 'email' ? x.value : (x.normalized || x.value);\n    row[c] = vals.map((v, i) => display(results[i])).join('; ');\n    const status = results.length\n      ? results.map(x => c === 'email' && results.length > 1 ? x.value + ': ' + x.status : x.status).join('; ')\n      : 'not_provided';\n    row[c + '_status'] = status;\n    if (c === 'email') {\n      row.email_suggestion = results.map(x => x.suggestion).filter(Boolean).join('; ');\n    }\n    if (!vals.length) reasons.push(c + ': not provided');\n    for (const x of results) {\n      const passed = c === 'email' ? x.action === 'Send' : x.action === 'keep';\n      if (vals.length && !passed) reasons.push(c + ': ' + x.value + ' (' + x.status + (x.reason ? ', ' + x.reason : '') + ')');\n    }\n    channelOutcomes[c] = channelOutcome(c, vals, s.results[c] || {}, checkRan[c]);\n  }\n  let duplicateEmail = false;\n  if (checks.length === 1 && checks[0] === 'email' && row.email) {\n    if (seenEmails.has(row.email)) duplicateEmail = true;\n    else seenEmails.add(row.email);\n  }\n  const classified = classifyRecord({\n    checks,\n    channelOutcomes,\n    closed: r.closed === true,\n    duplicateEmail,\n    reasons,\n  });\n  row.record_status = classified.record_status;\n  row.review_reason = classified.reasons.join('; ');\n  row.source_dataset = s.sourceDatasetId;\n  row.dedupe_key = stableKey(row, \"01-google-maps-to-google-sheets\");\n  rows.push(row);\n}\nreturn rows.map(json => ({ json }));\n"
       },
       "id": "6092d02b-72e2-5b43-9efe-969cc077d617",
       "name": "Combine results",
@@ -1215,33 +1215,88 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
+        "rules": {
+          "values": [
             {
-              "id": "3779df9a-4e99-5dc7-881f-9d4aa5cd45f9",
-              "leftValue": "={{ $json.record_status === 'clean' }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "825985cd-193d-5b4a-8e06-6ff669409724",
+                    "leftValue": "={{ $json.record_status }}",
+                    "rightValue": "clean",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "clean"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d52b2fb8-1eeb-502a-95ee-8ee60951a67e",
+                    "leftValue": "={{ $json.record_status }}",
+                    "rightValue": "partially_verified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "partially_verified"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "38097962-fd5e-53ea-814f-a43896a8e883",
+                    "leftValue": "={{ $json.record_status }}",
+                    "rightValue": "requires_review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "requires_review"
             }
-          ],
-          "combinator": "and"
+          ]
         },
         "options": {}
       },
       "id": "6609b16b-4cf1-5dcd-8b23-d9a3600a19fd",
       "name": "Ready to use",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
       "position": [
         1200,
         1440
@@ -1250,7 +1305,7 @@
     {
       "parameters": {
         "resource": "sheet",
-        "operation": "append",
+        "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
           "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
@@ -1258,13 +1313,15 @@
         },
         "sheetName": {
           "__rl": true,
-          "value": "Clean leads",
+          "value": "Leads",
           "mode": "name"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
+          "matchingColumns": [
+            "dedupe_key"
+          ],
           "schema": []
         },
         "options": {
@@ -1272,7 +1329,7 @@
         }
       },
       "id": "8991dc76-b9e1-516d-bc7e-d340837e4dcd",
-      "name": "Append clean leads to Google Sheets",
+      "name": "Upsert leads in Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
@@ -1290,7 +1347,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map(item => {\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  return { json: out };\n});"
+        "jsCode": "const seen = new Set();\nconst rows = [];\nfor (const item of $input.all()) {\n  const key = String(item.json.dedupe_key || '');\n  if (key && seen.has(key)) continue;\n  if (key) seen.add(key);\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  rows.push({ json: out });\n}\nreturn rows;\n"
       },
       "id": "21974791-1cce-5728-893b-5bd441f99548",
       "name": "Prepare review CSV",
@@ -1322,7 +1379,7 @@
     },
     {
       "parameters": {
-        "content": "Edit 'Configure workflow' before running. All workflows are imported inactive.\nApify HTTP Request nodes need a Header Auth credential: Name = Authorization, Value = Bearer <your Apify API token>.\nWebhook trigger is optional; it needs its own Header Auth secret.\nStarting the workflow runs paid Apify Actors.",
+        "content": "Edit 'Configure workflow' before running. All workflows are imported inactive.\nApify HTTP Request nodes need a Header Auth credential: Name = Authorization, Value = Bearer <your Apify API token>.\nWebhook trigger is optional; it needs its own Header Auth secret.\nRepeated webhook deliveries are skipped by run ID or dataset ID before paid Actor calls.\nStarting the workflow runs paid Apify Actors.",
         "height": 260,
         "width": 520
       },
@@ -1333,6 +1390,36 @@
       "position": [
         -560,
         -300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nif (config.dedupeWebhookDeliveries === true) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  const keys = [];\n  const runId = String(config.triggerRunId || '').trim();\n  const datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\n  if (runId) keys.push('run:' + runId);\n  if (datasetId) keys.push('dataset:' + datasetId);\n  if (!keys.length) {\n    throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n  }\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];\n"
+      },
+      "id": "7025ddcc-2454-5c05-ab89-498ea98f0901",
+      "name": "Check duplicate delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const seen = new Set();\nconst rows = [];\nfor (const item of $input.all()) {\n  const key = String(item.json.dedupe_key || '');\n  if (key && seen.has(key)) continue;\n  if (key) seen.add(key);\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  rows.push({ json: out });\n}\nreturn rows;\n"
+      },
+      "id": "f669db34-b4bb-5938-bb70-1ce776602557",
+      "name": "Prepare sheet rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        1280
       ]
     }
   ],
@@ -1385,7 +1472,7 @@
       "main": [
         [
           {
-            "node": "Use existing dataset",
+            "node": "Check duplicate delivery",
             "type": "main",
             "index": 0
           }
@@ -2008,7 +2095,14 @@
       "main": [
         [
           {
-            "node": "Append clean leads to Google Sheets",
+            "node": "Prepare sheet rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare sheet rows",
             "type": "main",
             "index": 0
           }
@@ -2027,6 +2121,28 @@
         [
           {
             "node": "Download review CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check duplicate delivery": {
+      "main": [
+        [
+          {
+            "node": "Use existing dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare sheet rows": {
+      "main": [
+        [
+          {
+            "node": "Upsert leads in Google Sheets",
             "type": "main",
             "index": 0
           }

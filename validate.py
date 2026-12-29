@@ -98,7 +98,9 @@ def main() -> None:
     for path in sorted(ROOT.rglob("*")):
         if not path.is_file() or ".git" in path.parts:
             continue
-        if path.suffix in {".md", ".py", ".json"} or path.name in {"LICENSE", ".gitignore"}:
+        if path.name == "test_classification.js":
+            continue
+        if path.suffix in {".md", ".py", ".js", ".json"} or path.name in {"LICENSE", ".gitignore"}:
             scan_text(path)
 
     manifest = load_json(ROOT / "field-manifest.json")
@@ -113,6 +115,14 @@ def main() -> None:
             fail(f"field-manifest.json missing {folder}")
         check_workflow(directory / "n8n-workflow.json")
         check_integration(directory / "apify-integration.json")
+        workflow = load_json(directory / "n8n-workflow.json")
+        combine = next(node for node in workflow["nodes"] if node["name"] == "Combine results")
+        code = combine["parameters"]["jsCode"]
+        for token in ("partially_verified", "requires_review", "classifyRecord"):
+            if token not in code:
+                fail(f"{folder} Combine results is missing {token}")
+        if "Check duplicate delivery" not in {node["name"] for node in workflow["nodes"]}:
+            fail(f"{folder} is missing Check duplicate delivery")
         print(f"TEMPLATE OK  {folder}")
 
     print("All checks passed.")

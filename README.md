@@ -2,23 +2,25 @@
 
 Ready-made n8n and Apify workflows that clean scraped leads by checking emails, phone numbers, and websites.
 
-Each folder is one importable n8n workflow, plus Apify integration settings and a setup guide. The workflows collect business or lead records with a scraper, then send contact fields to Agent Collective validation Actors.
+Each folder is one importable n8n workflow, plus Apify integration settings and a setup guide. The workflows collect business or lead records with a scraper, then send contact fields to Agent Assurance lead validation tools.
 
 ## Templates
 
-Validation cost is per 1,000 records and covers the checks only. Scraping, optional enrichment, other Apify charges, and n8n hosting are extra. The figures assume one value per check.
+Validation cost is per 1,000 records and covers the checks only. Scraping costs are separate and extra. Optional enrichment, other Apify charges, and n8n hosting are also extra. The figures assume one value per check.
 
-| Template | Folder | Scraper | Checks | Output | Validation cost per 1,000 records |
+| Template | Folder | Checks | n8n workflow | Standalone Apify integration | Validation cost per 1,000 records |
 |---|---|---|---|---|---:|
-| Google Maps to Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | `compass/crawler-google-places` | website, email, phone | Google Sheets + review CSV | $2.54 |
-| Facebook Pages contact checks | [02-facebook-pages-contact-checks](02-facebook-pages-contact-checks/) | `apify/facebook-pages-scraper` | website, email, phone | Clean CSV + review CSV | $2.54 |
-| Leads email verification CSV | [03-leads-email-verification-csv](03-leads-email-verification-csv/) | `peakydev/leads-scraper-ppe` | email | Clean CSV + review CSV | $0.99 |
-| Contact details, all checks | [04-contact-details-all-checks](04-contact-details-all-checks/) | `vdrmota/contact-info-scraper` | website, email, phone | Clean CSV + review CSV | $2.54 |
-| LinkedIn companies, phone and website | [05-linkedin-companies-phone-website](05-linkedin-companies-phone-website/) | `harvestapi/linkedin-company` | website, phone | Clean CSV + review CSV | $1.55 |
+| Google Maps to Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
+| Facebook Pages contact checks | [02-facebook-pages-contact-checks](02-facebook-pages-contact-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Can start the three checks on the raw dataset. Does not classify rows or write one combined file. | $2.54 |
+| Leads email verification CSV | [03-leads-email-verification-csv](03-leads-email-verification-csv/) | email | Full path: email check, classification, duplicate skip, three CSV files | Can start the email check. Does not classify rows or drop duplicate emails. | $0.99 |
+| Contact details, all checks | [04-contact-details-all-checks](04-contact-details-all-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Email and phone only. Website checks need n8n because the recommended field is `originalStartUrl`. | $2.54 |
+| LinkedIn companies, phone and website | [05-linkedin-companies-phone-website](05-linkedin-companies-phone-website/) | website, phone | Full path: mapping, classification, duplicate skip, three CSV files | Can start the phone and website checks. Does not classify rows or combine results. | $1.55 |
 
-Open a folder README for field mapping, output columns, and the full cost breakdown.
+Open a folder README for field mapping, classification rules, output columns, and the full cost breakdown.
 
 ## Validation Actors
+
+These Apify account URLs stay on the `agentcollective` handle:
 
 - [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner)
 - [Bulk Phone Number Validator](https://apify.com/agentcollective/bulk-phone-number-validator)
@@ -36,14 +38,34 @@ Workflows import inactive. No credentials are included. `apify-integration.json`
 
 The n8n workflows map website fields explicitly. Google Maps records without a business website are not checked using their Google Maps listing URL.
 
-Run `python3 validate.py` from the repository root to parse every JSON file and check workflow connections and credential placeholders without network access.
+## Classification
+
+n8n writes one of three `record_status` values:
+
+- `clean`: every check that ran for that record passed.
+- `partially_verified`: some contact channels passed, but others failed or were not checked. A valid-format phone with an invalid or missing email is `partially_verified`, not `clean`.
+- `requires_review`: no channel passed, the primary channel is risky, or the record has conflicting signals.
+
+Standalone Apify integrations do not apply these categories.
+
+## Duplicate protection
+
+Apify can deliver a success webhook more than once. The n8n workflows skip a repeated delivery when the same run ID or dataset ID was already accepted, and they do that before calling the validation Actors. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download.
+
+Standalone Apify integrations do not share that processed-ID record. A repeated delivery can start another paid validation run. Details are in each folder README.
 
 ## Limits
 
 - Phone validation checks **format only**. It does not confirm that a line is live, active, or assigned.
 - The website check reports whether a site responded at that moment. It is not a trust guarantee, and it does not prove ownership.
-- Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
-- These templates were checked offline. They were not imported into a live n8n instance or executed on Apify as part of publishing this repository.
+- Email verification cannot guarantee deliverability. Role-based and catch-all addresses can be marked risky.
+- Scraping costs are separate and extra to the validation prices in the table.
+
+## Testing status
+
+Validated offline only, with no end-to-end production run yet. The templates were not imported into a live n8n instance or executed on Apify as part of publishing this repository.
+
+Run `python3 validate.py` and `node test_classification.js` from the repository root to parse every JSON file and check the classification samples without network access.
 
 ## License
 

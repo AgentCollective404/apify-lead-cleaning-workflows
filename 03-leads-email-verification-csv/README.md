@@ -1,10 +1,22 @@
 # Peaky Dev Leads Scraper → contact validation
 
-Get sales leads, verify their email addresses, and export unique leads recommended for sending as a CRM-ready CSV. Other leads go into a separate review CSV.
+Get sales leads, verify their email addresses, and export three CSV files: clean, partially verified, and requires review.
 
 Source: [peakydev/leads-scraper-ppe](https://apify.com/peakydev/leads-scraper-ppe).
 
-Validation Actor: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner).
+Validation Actor from Agent Assurance: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner). The Apify URL keeps the `agentcollective` account handle.
+
+## What runs where
+
+| Feature | Full n8n workflow | Standalone Apify integration |
+|---|---|---|
+| Verify emails | Yes | Yes, as a separate Actor run on the raw dataset |
+| Check phone or website | No. Those columns are copied only. | No |
+| Three-way classification | Yes | No |
+| Keep one row per email | Yes | The Actor can dedupe its own input. It does not write the three CSV files. |
+| Skip a repeated webhook before the paid check | Yes | No |
+
+Use n8n when you need classification, CRM columns, or duplicate protection. The standalone route can start the email check only.
 
 ## Files
 
@@ -16,19 +28,46 @@ Validation Actor: [Email Verifier Lead Cleaner](https://apify.com/agentcollectiv
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
 3. Edit **Configure workflow**, replace any `REPLACE_WITH_...` values, and adjust `scraperInput`.
-4. After a run, download files from **Download clean CSV** and **Download review CSV**.
+4. After a run, download **Download clean CSV**, **Download partially verified CSV**, and **Download review CSV**.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
 
-A clean row has an email recommended as **Send**. Duplicate email addresses are included only once in the clean CSV. Clean rows leave out checked contact values that did not pass. Review rows retain the original contact values. `review_reason` lists any missing or questionable fields. If a group has no rows, its output node produces no file.
+## Checks and limits
+
+This template runs one check: email verification.
+
+- Email verification cannot guarantee deliverability. Role-based and catch-all addresses can be marked risky.
+- Phone and website columns are copied from the scraper for CRM use and are not checked. Phone format and website status limits still apply if you check those fields later: phone validation is format only and does not check whether a line is live, and website status is not a trust guarantee.
+- Scraping costs are separate and extra to the validation price. This scraper also has its own minimum lead charge.
+
+## Classification
+
+`Combine results` sets `record_status` with these rules:
+
+- `clean`: the email check ran and the address was recommended as **Send**.
+- `partially_verified`: this email-only template does not use this category for a single address, because there is no second channel that can pass.
+- `requires_review`: the email is missing, invalid, or risky; or the same Send address already appeared earlier in the run.
+
+Email is the primary channel. A risky result requires review.
+
+## Duplicate protection
+
+Protected:
+
+- A repeated Apify webhook with the same run ID or dataset ID is skipped before the email Actor starts.
+- Each CSV keeps the first row for each `dedupe_key`, which is the normalized email when present.
+- A later copy of the same Send email is marked `requires_review` as a duplicate.
+
+Not protected:
+
+- A manual rerun calls the Actor again and writes new CSV files.
+- Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 
 ## Input field mapping
 
 | Check | Scraper output fields | Input sent by n8n | Rule |
 |---|---|---|---|
 | Email | `email` | `agentcollective/email-verifier-lead-cleaner` → `leads[].email` | Use this address. |
-
-Arrows between scraper fields show fallback order.
 
 Other copied fields:
 
@@ -42,42 +81,13 @@ Other copied fields:
 - `phone` ← `phone`
 - `website` ← `organizationWebsite`
 
-Output columns: `name`, `first_name`, `last_name`, `company`, `job_title`, `profile_url`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`.
-
-The workflow sends each distinct value once and attaches the result to every matching original record. Missing values are skipped.
+Output columns: `name`, `first_name`, `last_name`, `company`, `job_title`, `profile_url`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`, `dedupe_key`.
 
 ## Connect an existing scraper in Apify
 
-**Option A: filter and combine results with n8n (recommended).**
+**Option A: n8n (recommended).** Follow the webhook steps in `apify-integration.json`. The payload includes the dataset ID and run ID.
 
-1. Create a separate Header Auth credential with **Name** `X-Workflow-Secret` and a long random secret as **Value**. Select it in **Receive Apify completion**.
-2. In **Read Apify completion**, adjust the settings and set its own `approvedToRunPaidChecks` to `true`.
-3. Activate the n8n workflow and copy the production URL of **Receive Apify completion**.
-4. In Apify, open the scraper → **Integrations** and add a webhook for **Run succeeded**. Use the URL, payload and header from `safeApifyToN8n.body` in `apify-integration.json`, entering your shared secret in Apify. The payload passes `{{resource.defaultDatasetId}}`.
-5. To use the API instead, send only the chosen `body` object to `POST https://api.apify.com/v2/webhooks`. Set `isEnabled` to true only when ready.
-
-**Option B: direct Actor-to-Actor integrations.**
-
-In the scraper's **Integrations** tab, add the target Actor, choose **Run succeeded**, and paste the corresponding input. Enable interpolation of variables if Apify shows that option.
-
-- **Email**: connect to `agentcollective/email-verifier-lead-cleaner` using its `consoleSetup.actorInput` in `apify-integration.json`.
-
-Example input:
-
-```json
-{
-  "datasetId": "{{resource.defaultDatasetId}}",
-  "enableSmtpCheck": true,
-  "fixCommonTypos": true,
-  "deduplicateBy": "email",
-  "removeDuplicates": true,
-  "removeInvalid": false
-}
-```
-
-The JSON file also contains API webhook requests. These send only the validation input and omit the extra `payload` used by the Console integration screen. Apify documents that such webhooks still work but may appear as regular webhooks. All supplied webhooks are disabled.
-
-Direct integrations run independently from the original scraper. They cannot filter or rename fields, create separate result datasets, and may charge for missing values. Use only one connection option to avoid duplicate charges.
+**Option B: direct Actor-to-Actor integration.** Connect to `agentcollective/email-verifier-lead-cleaner` using `consoleSetup.actorInput`. This starts the email check only. It does not classify rows or skip a repeated paid run.
 
 ## Cost per 1,000 records
 
@@ -86,20 +96,14 @@ Direct integrations run independently from the original scraper. They cannot fil
 | Email | $0.99 |
 | **Total** | **$0.99** |
 
-Assumes 1,000 records with one value per check. Excludes scraping, optional enrichment, other Apify charges and n8n hosting. Missing and duplicate values reduce n8n costs; multiple emails per record increase them. Prices recorded December 29, 2026.
+Assumes 1,000 records with one value per check. Scraping costs are separate and extra. Prices recorded December 29, 2026.
 
-Verified Web Extract is not run by this template. If added separately, it accepts only `url` or up to 50 URLs in `urls`, not `datasetId`. Its price is $0.85 per 1,000 basic pages or $3.00 per 1,000 verified pages.
+## Notes
 
-## Notes and limits
-
-- Peaky Dev was chosen over Pipeline Labs because its saved output definition names the bulk email field clearly. Pipeline Labs only shows an email field in a quick-lookup example in the saved research.
-- The scraper charges a minimum of 100 leads per run, and its default result count is 50,000. This template sets totalResults to 100. Keep countOnly and companyMode false so the run returns individual leads.
-- The scraper remembers where a search stopped. Set startPage to 1 in scraperInput if you want to restart the same search.
-- Duplicate email addresses appear only once in the clean CSV. Later copies go to the review CSV.
-- Phone and website columns are copied from the scraper for CRM use and are not checked by this template.
-- Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
-- The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
-- Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
-- Rerunning creates new CSV files. Apify can deliver a webhook more than once.
+- The scraper charges a minimum of 100 leads per run, and its default result count is 50,000. This template sets `totalResults` to 100. Keep `countOnly` and `companyMode` false so the run returns individual leads.
+- The scraper remembers where a search stopped. Set `startPage` to 1 in `scraperInput` if you want to restart the same search.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
-- Checked offline with sample data. Not imported into a live n8n instance or executed on Apify.
+
+## Testing status
+
+Validated offline only, with no end-to-end production run yet. Not imported into a live n8n instance or executed on Apify.

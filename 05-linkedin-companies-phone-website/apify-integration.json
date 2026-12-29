@@ -17,10 +17,11 @@
       },
       "requestUrl": "https://REPLACE_WITH_N8N_HOST/webhook/agentcollective-05-linkedin-companies-phone-website",
       "shouldInterpolateStrings": true,
-      "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"eventType\":\"{{eventType}}\",\"sourceActorId\":\"UwSdACBp7ymaGUJjS\"}",
-      "headersTemplate": "{\"X-Workflow-Secret\":\"REPLACE_WITH_SECRET_WHEN_CONFIGURING\"}"
+      "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"eventType\":\"{{eventType}}\",\"sourceActorId\":\"UwSdACBp7ymaGUJjS\",\"runId\":\"{{resource.id}}\",\"finishedAt\":\"{{resource.finishedAt}}\",\"idempotencyKey\":\"{{resource.id}}\"}",
+      "headersTemplate": "{\"X-Workflow-Secret\":\"REPLACE_WITH_SECRET_WHEN_CONFIGURING\"}",
+      "idempotencyKey": "05-linkedin-companies-phone-website-n8n-webhook"
     },
-    "notes": "Use a separate shared secret for this n8n webhook, not your Apify API token. Enter it only in Apify when configuring the webhook. This route does not rerun the scraper."
+    "notes": "Use a separate shared secret for this n8n webhook, not your Apify API token. Enter it only in Apify when configuring the webhook. This route does not rerun the scraper. The payload includes runId, datasetId, finishedAt, and idempotencyKey set to the source run ID. The n8n workflow skips a repeated delivery for the same run ID or dataset ID before calling validation Actors. idempotencyKey on the webhook object itself only prevents creating the same webhook twice."
   },
   "directActorIntegrations": [
     {
@@ -34,7 +35,8 @@
         "actorInput": {
           "datasetId": "{{resource.defaultDatasetId}}",
           "deduplicate": true,
-          "extractContactSignals": false
+          "extractContactSignals": false,
+          "sourceRunId": "{{resource.id}}"
         }
       },
       "webhookRequest": {
@@ -51,7 +53,8 @@
           },
           "requestUrl": "https://api.apify.com/v2/actors/Y7M5dDMi39xDT5sJ0/runs",
           "shouldInterpolateStrings": true,
-          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"deduplicate\":true,\"extractContactSignals\":false}"
+          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"deduplicate\":true,\"extractContactSignals\":false,\"sourceRunId\":\"{{resource.id}}\",\"idempotencyKey\":\"{{resource.id}}\"}",
+          "idempotencyKey": "05-linkedin-companies-phone-website-website-direct-webhook"
         }
       }
     },
@@ -67,7 +70,8 @@
           "datasetId": "{{resource.defaultDatasetId}}",
           "defaultCountry": "US",
           "deduplicate": true,
-          "keepInvalid": true
+          "keepInvalid": true,
+          "sourceRunId": "{{resource.id}}"
         }
       },
       "webhookRequest": {
@@ -84,7 +88,8 @@
           },
           "requestUrl": "https://api.apify.com/v2/actors/JYFNvynXZBM3ynmGo/runs",
           "shouldInterpolateStrings": true,
-          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"defaultCountry\":\"US\",\"deduplicate\":true,\"keepInvalid\":true}"
+          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"defaultCountry\":\"US\",\"deduplicate\":true,\"keepInvalid\":true,\"sourceRunId\":\"{{resource.id}}\",\"idempotencyKey\":\"{{resource.id}}\"}",
+          "idempotencyKey": "05-linkedin-companies-phone-website-phone-direct-webhook"
         }
       }
     }
@@ -125,7 +130,8 @@
     "A direct integration cannot filter individual records or rename fields. Missing contact details may still be charged.",
     "Direct integrations produce separate datasets. The n8n workflow combines them into one output.",
     "Apify Console adds a payload object to Actor integration input. Local validation tools accept that extra object when datasetId is present.",
-    "Testing an integration in Apify starts a real run and can incur charges."
+    "Testing an integration in Apify starts a real run and can incur charges.",
+    "Direct integrations do not share the n8n processed-ID record. If Apify delivers Run succeeded more than once, a direct integration can start another paid validation run."
   ],
   "verifiedWebExtract": {
     "actor": "agentcollective/verified-web-extract",
@@ -136,5 +142,9 @@
     "https://docs.apify.com/integrations/actors",
     "https://docs.apify.com/integrations/actors/integrating-actors-via-api",
     "https://docs.apify.com/integrations/webhooks/actions"
-  ]
+  ],
+  "duplicateProtection": {
+    "n8n": "Webhook deliveries are skipped when the same run ID or dataset ID was already accepted. Google Sheets and CSV outputs upsert or dedupe on dedupe_key.",
+    "apifyOnly": "Direct Actor integrations can start another paid run if Apify delivers the success webhook more than once. The payload includes the source run ID. Creating the webhook uses idempotencyKey so the webhook itself is not duplicated."
+  }
 }

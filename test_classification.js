@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+'use strict';
+
+const assert = require('assert');
+const { channelOutcome, classifyRecord, stableKey } = require('./classify');
+
+function classify(checks, values, results, extra) {
+  const channelOutcomes = {};
+  for (const check of checks) {
+    const ran = extra && extra.ran ? extra.ran[check] !== false : true;
+    channelOutcomes[check] = channelOutcome(check, values[check] || [], results[check] || {}, ran);
+  }
+  return classifyRecord({
+    checks,
+    channelOutcomes,
+    closed: Boolean(extra && extra.closed),
+    duplicateEmail: Boolean(extra && extra.duplicateEmail),
+  });
+}
+
+const mapsChecks = ['website', 'email', 'phone'];
+const emailChecks = ['email'];
+const linkedinChecks = ['website', 'phone'];
+
+const cases = [
+  {
+    name: 'all checks passed is clean',
+    result: classify(
+      mapsChecks,
+      { website: ['https://acme.example'], email: ['hello@acme.example'], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        email: { 'hello@acme.example': { action: 'Send', status: 'valid' } },
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'clean',
+  },
+  {
+    name: 'valid phone and invalid email is partially_verified',
+    result: classify(
+      mapsChecks,
+      { website: ['https://acme.example'], email: ['bad@acme.example'], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        email: { 'bad@acme.example': { action: 'Do not send', status: 'invalid' } },
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'partially_verified',
+  },
+  {
+    name: 'valid phone and missing email is partially_verified',
+    result: classify(
+      mapsChecks,
+      { website: ['https://acme.example'], email: [], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        email: {},
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'partially_verified',
+  },
+  {
+    name: 'risky email on the primary channel requires review',
+    result: classify(
+      mapsChecks,
+      { website: ['https://acme.example'], email: ['info@acme.example'], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        email: { 'info@acme.example': { action: 'Review', status: 'catch_all' } },
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'requires_review',
+  },
+  {
+    name: 'no passing channel requires review',
+    result: classify(
+      mapsChecks,
+      { website: ['https://down.example'], email: ['bad@acme.example'], phone: ['123'] },
+      {
+        website: { 'https://down.example': { action: 'review', status: 'down' } },
+        email: { 'bad@acme.example': { action: 'Do not send', status: 'invalid' } },
+        phone: { '123': { action: 'review', status: 'invalid' } },
+      }
+    ),
+    expected: 'requires_review',
+  },
+  {
+    name: 'failed website with a passing phone is a conflicting signal',
+    result: classify(
+      mapsChecks,
+      { website: ['https://down.example'], email: [], phone: ['+12155550100'] },
+      {
+        website: { 'https://down.example': { action: 'review', status: 'down' } },
+        email: {},
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'requires_review',
+  },
+  {
+    name: 'permanently closed business requires review',
+    result: classify(
+      mapsChecks,
+      { website: ['https://acme.example'], email: ['hello@acme.example'], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        email: { 'hello@acme.example': { action: 'Send', status: 'valid' } },
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      },
+      { closed: true }
+    ),
+    expected: 'requires_review',
+  },
+  {
+    name: 'email-only Send is clean',
+    result: classify(
+      emailChecks,
+      { email: ['lead@acme.example'] },
+      { email: { 'lead@acme.example': { action: 'Send', status: 'valid' } } }
+    ),
+    expected: 'clean',
+  },
+  {
+    name: 'email-only missing address requires review',
+    result: classify(emailChecks, { email: [] }, { email: {} }),
+    expected: 'requires_review',
+  },
+  {
+    name: 'duplicate Send email requires review',
+    result: classify(
+      emailChecks,
+      { email: ['lead@acme.example'] },
+      { email: { 'lead@acme.example': { action: 'Send', status: 'valid' } } },
+      { duplicateEmail: true }
+    ),
+    expected: 'requires_review',
+  },
+  {
+    name: 'LinkedIn phone and website pass is clean',
+    result: classify(
+      linkedinChecks,
+      { website: ['https://acme.example'], phone: ['+12155550100'] },
+      {
+        website: { 'https://acme.example': { action: 'keep', status: 'ok' } },
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'clean',
+  },
+  {
+    name: 'LinkedIn passing phone and missing website is partially_verified',
+    result: classify(
+      linkedinChecks,
+      { website: [], phone: ['+12155550100'] },
+      {
+        website: {},
+        phone: { '+12155550100': { action: 'keep', status: 'valid' } },
+      }
+    ),
+    expected: 'partially_verified',
+  },
+];
+
+let failed = 0;
+for (const testCase of cases) {
+  try {
+    assert.strictEqual(testCase.result.record_status, testCase.expected);
+    console.log('PASS', testCase.name);
+  } catch (error) {
+    failed += 1;
+    console.error('FAIL', testCase.name, 'got', testCase.result.record_status, 'expected', testCase.expected);
+  }
+}
+
+assert.strictEqual(stableKey({ source_id: 'ChIJ123' }, 'maps'), 'id:ChIJ123');
+assert.strictEqual(stableKey({ email: 'Lead@Acme.Example' }, 'email'), 'email:lead@acme.example');
+assert.strictEqual(stableKey({ website: 'https://Acme.Example/' }, 'site'), 'website:acme.example');
+console.log('PASS stable keys');
+
+if (failed) {
+  console.error(failed + ' classification tests failed');
+  process.exit(1);
+}
+console.log('All classification tests passed.');
