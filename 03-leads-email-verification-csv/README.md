@@ -117,6 +117,8 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 
 - The scraper charges a minimum of 100 leads per run, and its default result count is 50,000. This template sets `totalResults` to 100. Keep `countOnly` and `companyMode` false so the run returns individual leads.
 - The scraper remembers where a search stopped. Set `startPage` to 1 in `scraperInput` if you want to restart the same search.
+- Notice rows, such as a scraper "please leave a review" message, are dropped before the `maxRecords` check. The limit applies to real lead records only.
+- The Apify-only path receives the raw scraper dataset, including notice rows. Use the n8n workflow when those rows must be dropped before validation.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 
 ## Testing status

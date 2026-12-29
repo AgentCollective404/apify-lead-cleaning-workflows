@@ -120,6 +120,7 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 ## Notes
 
 - This template checks companies, not individual profiles.
+- Notice and empty non-record rows are dropped before the `maxRecords` check. An unavailable company keeps its input URL, gets a unique dedupe key, and lands in `requires_review`.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 
 ## Testing status

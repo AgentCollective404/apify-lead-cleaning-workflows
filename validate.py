@@ -139,6 +139,13 @@ def main() -> None:
         names = {node["name"] for node in workflow["nodes"]}
         if "Check duplicate delivery" not in names:
             fail(f"{folder} is missing Check duplicate delivery")
+        collect = next(node for node in workflow["nodes"] if node["name"] == "Collect source")
+        collect_code = collect["parameters"]["jsCode"]
+        if "filterSourceRecords" not in collect_code or "s.reader.items.length > s.config.maxRecords" not in collect_code:
+            fail(f"{folder} Collect source must drop non-records before the maxRecords check")
+        combine_code = next(node for node in workflow["nodes"] if node["name"] == "Combine results")["parameters"]["jsCode"]
+        if "template:" in combine_code.split("function stableKey", 1)[-1][:900]:
+            fail(f"{folder} stableKey still falls back to a shared template key")
         configure = next(node for node in workflow["nodes"] if node["name"] == "Configure workflow")
         if configure.get("type") != "n8n-nodes-base.set":
             fail(f"{folder} Configure workflow must be an Edit Fields Set node")

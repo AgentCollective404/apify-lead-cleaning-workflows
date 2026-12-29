@@ -2,7 +2,7 @@
 'use strict';
 
 const assert = require('assert');
-const { channelOutcome, classifyRecord, stableKey } = require('./classify');
+const { channelOutcome, classifyRecord, stableKey, filterSourceRecords } = require('./classify');
 
 function classify(checks, values, results, extra) {
   const channelOutcomes = {};
@@ -180,6 +180,49 @@ assert.strictEqual(stableKey({ source_id: 'ChIJ123' }, 'maps'), 'id:ChIJ123');
 assert.strictEqual(stableKey({ email: 'Lead@Acme.Example' }, 'email'), 'email:lead@acme.example');
 assert.strictEqual(stableKey({ website: 'https://Acme.Example/' }, 'site'), 'website:acme.example');
 console.log('PASS stable keys');
+
+const leads = Array.from({ length: 100 }, (_, index) => ({
+  email: `lead${index}@acme.example`,
+  firstName: 'Lead',
+  lastName: String(index),
+}));
+const withNotice = leads.concat([{ message: 'Please leave a review for this Actor.' }]);
+const keptLeads = filterSourceRecords(withNotice, '03-leads-email-verification-csv');
+assert.strictEqual(keptLeads.length, 100);
+assert.ok(keptLeads.length <= 100);
+console.log('PASS notice rows are dropped before the maxRecords count');
+
+const unavailable = [
+  { url: 'https://www.facebook.com/missing-one', error: 'not available' },
+  { url: 'https://www.facebook.com/missing-two', error: 'Page not available' },
+];
+const keptPages = filterSourceRecords(unavailable, '02-facebook-pages-contact-checks');
+assert.strictEqual(keptPages.length, 2);
+const reviewRows = keptPages.map((item) => {
+  const classified = classifyRecord({
+    checks: ['website', 'email', 'phone'],
+    channelOutcomes: { website: 'missing', email: 'missing', phone: 'missing' },
+    sourceUnavailable: true,
+    sourceReason: 'source page not available',
+  });
+  return {
+    profile_url: item.url,
+    record_status: classified.record_status,
+    review_reason: classified.reasons.join('; '),
+    dedupe_key: stableKey({ profile_url: item.url }, '02-facebook-pages-contact-checks'),
+  };
+});
+assert.strictEqual(reviewRows[0].record_status, 'requires_review');
+assert.strictEqual(reviewRows[1].record_status, 'requires_review');
+assert.ok(reviewRows[0].review_reason.includes('source page not available'));
+assert.notStrictEqual(reviewRows[0].dedupe_key, reviewRows[1].dedupe_key);
+assert.ok(reviewRows[0].dedupe_key.startsWith('url:'));
+assert.ok(!reviewRows[0].dedupe_key.startsWith('template:'));
+assert.notStrictEqual(
+  stableKey({}, '01-google-maps-to-google-sheets'),
+  'template:01-google-maps-to-google-sheets'
+);
+console.log('PASS unavailable pages keep unique url keys and require review');
 
 if (failed) {
   console.error(failed + ' classification tests failed');

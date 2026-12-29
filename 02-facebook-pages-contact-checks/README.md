@@ -132,7 +132,10 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 ## Notes
 
 - Use Facebook business pages, not personal profiles. The website check uses `website` first and the `websites` list only if that is empty; it never checks the Facebook page URL.
-- The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000).
+- Notice and empty non-record rows are dropped before the `maxRecords` check. The limit applies to real page records only.
+- An unavailable page keeps its input URL, gets a unique `url:` dedupe key, and lands in `requires_review` with the reason `source page not available`.
+- The Apify-only path receives the raw scraper dataset. Use the n8n workflow to drop notice rows and keep unavailable pages as review rows.
+- The workflow stops before validation if the real source records exceed `maxRecords` (default 1,000; maximum 5,000).
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 
 ## Testing status

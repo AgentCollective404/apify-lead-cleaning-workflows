@@ -154,7 +154,8 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 - The n8n workflow sends only the website field. It never uses the Google Maps listing in `url`, which is kept only as the profile link.
 - Google Sheets: an empty `Leads` tab gets its headers automatically. If the tab already has headers, they must include `dedupe_key` and the other output columns.
-- The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
+- Notice and empty non-record rows are dropped before the `maxRecords` check. The limit applies to real place records only. An unavailable place keeps its input URL, gets a unique dedupe key, and lands in `requires_review`.
+- The workflow stops before validation if the real source records exceed `maxRecords` (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
 - Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 

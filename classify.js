@@ -59,6 +59,7 @@ function classifyRecord(input) {
   const conflict = Boolean(input.closed) || (websiteFailed && contactPassed);
 
   if (input.closed) reasons.push('Business permanently closed');
+  if (input.sourceUnavailable) reasons.push(input.sourceReason || 'source page not available');
   if (input.duplicateEmail) reasons.push('email: duplicate');
   if (websiteFailed && contactPassed) {
     reasons.push('conflicting signals: website check failed while email or phone passed');
@@ -68,7 +69,7 @@ function classifyRecord(input) {
   }
 
   let record_status = 'requires_review';
-  if (input.closed || input.duplicateEmail || conflict || primaryOutcome === 'risky' || !anyPass) {
+  if (input.closed || input.sourceUnavailable || input.duplicateEmail || conflict || primaryOutcome === 'risky' || !anyPass) {
     record_status = 'requires_review';
   } else if (allPass) {
     record_status = 'clean';
@@ -77,6 +78,14 @@ function classifyRecord(input) {
   }
 
   return { record_status, reasons, primary };
+}
+
+function normalizeUrl(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/$/, '');
 }
 
 function stableKey(row, template) {
@@ -89,16 +98,92 @@ function stableKey(row, template) {
   if (email) return 'email:' + email;
   const website = String((row && row.website) || '')
     .split(';')[0]
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/$/, '');
-  if (website) return 'website:' + website;
+    .trim();
+  if (website) return 'website:' + normalizeUrl(website);
   const phone = String((row && row.phone) || '')
     .split(';')[0]
     .replace(/[^\d+]/g, '');
   if (phone) return 'phone:' + phone;
-  return 'template:' + String(template || 'unknown');
+  const profile = String((row && (row.profile_url || row.input_url || row.url)) || '').trim();
+  if (profile) return 'url:' + normalizeUrl(profile);
+  const fingerprint = [
+    row && row.name,
+    row && row.first_name,
+    row && row.last_name,
+    row && row.company,
+    row && row.address,
+    row && row.review_reason,
+  ]
+    .map((value) => String(value || '').trim().toLowerCase())
+    .filter(Boolean)
+    .join('|');
+  if (fingerprint) return 'row:' + fingerprint;
+  return 'row:' + String(template || 'unknown') + ':unidentified';
+}
+
+const SOURCE_FIELDS = {
+  '01-google-maps-to-google-sheets': ['placeId', 'title', 'url', 'website', 'phone', 'phoneUnformatted', 'emails', 'address'],
+  '02-facebook-pages-contact-checks': ['pageId', 'title', 'facebookUrl', 'url', 'website', 'websites', 'email', 'phone', 'address'],
+  '03-leads-email-verification-csv': ['email', 'firstName', 'lastName', 'organizationName', 'linkedinUrl', 'phone', 'organizationWebsite', 'title'],
+  '04-contact-details-all-checks': ['domain', 'originalStartUrl', 'emails', 'phones', 'url'],
+  '05-linkedin-companies-phone-website': ['id', 'name', 'linkedinUrl', 'website', 'phone', 'url'],
+};
+
+function fieldText(value) {
+  if (Array.isArray(value)) return value.map(fieldText).filter(Boolean).join(' ');
+  if (value && typeof value === 'object') return '';
+  return String(value || '').trim();
+}
+
+function sourceInputUrl(item) {
+  const fields = ['url', 'facebookUrl', 'pageUrl', 'inputUrl', 'startUrl', 'originalStartUrl', 'linkedinUrl', 'website'];
+  for (const field of fields) {
+    const value = fieldText(item && item[field]);
+    if (value) return value;
+  }
+  return '';
+}
+
+function sourceErrorText(item) {
+  return ['error', 'errorMessage', 'errorDescription', '#error', 'status', 'message', 'note', 'warning']
+    .map((field) => fieldText(item && item[field]))
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
+function isNoticeRow(item) {
+  const blob = JSON.stringify(item || {}).toLowerCase();
+  if (blob.includes('please leave a review') || blob.includes('leave a review')) return true;
+  const keys = Object.keys(item || {});
+  const messageOnly = keys.length > 0 && keys.every((key) => ['message', 'notice', 'text', 'warning', 'info'].includes(key));
+  return messageOnly;
+}
+
+function isUnavailableSource(item) {
+  const text = sourceErrorText(item);
+  return Boolean(
+    text.includes('not available') ||
+      text.includes('unavailable') ||
+      text.includes('not found') ||
+      (item && (item.error || item.errorMessage || item['#error']))
+  );
+}
+
+function hasIdentifyingField(item, template) {
+  const fields = SOURCE_FIELDS[template] || [];
+  return fields.some((field) => fieldText(item && item[field]));
+}
+
+function keepSourceRecord(item, template) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  if (isNoticeRow(item)) return false;
+  if (hasIdentifyingField(item, template)) return true;
+  return Boolean(isUnavailableSource(item) && sourceInputUrl(item));
+}
+
+function filterSourceRecords(items, template) {
+  return (items || []).filter((item) => keepSourceRecord(item, template));
 }
 
 module.exports = {
@@ -107,4 +192,8 @@ module.exports = {
   channelOutcome,
   classifyRecord,
   stableKey,
+  keepSourceRecord,
+  filterSourceRecords,
+  isUnavailableSource,
+  sourceInputUrl,
 };

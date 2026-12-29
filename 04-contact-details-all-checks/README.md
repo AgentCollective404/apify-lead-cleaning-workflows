@@ -123,6 +123,7 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 
 - Numbers in `phonesUncertain` are not sent for checking. Optional paid `leadsEnrichment` contacts are nested and are not included.
 - Keep `mergeContacts` true to get one row per starting website.
+- Notice and empty non-record rows are dropped before the `maxRecords` check. An unavailable site keeps its input URL, gets a unique dedupe key, and lands in `requires_review`.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 
 ## Testing status
