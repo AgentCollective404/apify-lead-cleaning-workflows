@@ -26,8 +26,8 @@ Use n8n when you need classification, CRM columns, or duplicate protection. The 
 ## Set up n8n
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
-2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
-3. Edit the **Configure workflow** Edit Fields node. Replace the company domain and review `maxRecords` and the spending caps.
+2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node and in **Mark dataset done**. Never put the token in the workflow file.
+3. Edit the **Configure workflow** Edit Fields node. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed. Replace the company domain and review `maxRecords` and the spending caps.
 4. After a run, download **Download clean CSV**, **Download partially verified CSV**, and **Download review CSV**.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
@@ -54,14 +54,16 @@ Email is the primary channel. A risky result requires review.
 
 Protected:
 
-- A repeated Apify webhook with the same run ID or dataset ID is skipped before the email Actor starts.
-- When this workflow starts the scraper, it records that run ID and dataset ID before the paid check. A later webhook for the same scrape is skipped, so the paid check runs once. A manual start followed by that success webhook checks the scrape only once.
+- Before any paid check, the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The store is created on first use with the same Apify credential and costs effectively nothing.
+- If that dataset is already marked `processing` or `done`, the run is skipped. This covers a webhook delivered twice, and a webhook that arrives while a manual run is still checking the same dataset.
+- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks, then marks it `done` after the checks.
+- Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again.
 - Each CSV keeps the first row for each `dedupe_key`, which is the normalized email when present.
 - A later copy of the same Send email is marked `requires_review` as a duplicate.
 
 Not protected:
 
-- Checking the same dataset again requires clearing the workflow static data.
+- If the first accepted run fails after the processing marker is written, set `forceRecheck` to `true` to check that dataset again.
 - Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 
 ## Input field mapping
@@ -124,4 +126,4 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert is still not live-verified (a CSV stand-in was used).
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route.

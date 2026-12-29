@@ -253,6 +253,12 @@ function applyLeadSheet(existingRows, incomingRows, checkedAt) {
       const current = rows[indexByKey.get(key)];
       rows[indexByKey.get(key)] = {
         ...current,
+        email: incoming.email || '',
+        email_status: incoming.email_status || '',
+        phone: incoming.phone || '',
+        phone_status: incoming.phone_status || '',
+        website: incoming.website || '',
+        website_status: incoming.website_status || '',
         record_status: 'requires_review',
         review_reason: incoming.review_reason || '',
         last_checked_at: stampedAt,
@@ -277,4 +283,43 @@ module.exports = {
   recordProcessed,
   acceptDelivery,
   applyLeadSheet,
+  claimProcessedDataset,
+  confirmProcessedClaim,
+  markProcessedDatasetDone,
 };
+
+function claimProcessedDataset(store, datasetId, options) {
+  const next = { ...(store || {}) };
+  const key = String(datasetId || '').trim();
+  const settings = options || {};
+  if (!key) return { proceed: false, reason: 'missing-dataset', store: next };
+  const existing = next[key];
+  if (existing && settings.forceRecheck !== true) {
+    return { proceed: false, reason: existing.status || 'present', store: next };
+  }
+  next[key] = {
+    status: 'processing',
+    timestamp: settings.timestamp || new Date().toISOString(),
+    source: settings.source || 'manual',
+    claimId: settings.claimId || '',
+    runId: settings.runId || '',
+  };
+  return { proceed: true, store: next, claimId: next[key].claimId };
+}
+
+function confirmProcessedClaim(store, datasetId, claimId) {
+  const record = (store || {})[String(datasetId || '').trim()];
+  return Boolean(record && record.status === 'processing' && record.claimId === claimId);
+}
+
+function markProcessedDatasetDone(store, datasetId, timestamp) {
+  const next = { ...(store || {}) };
+  const key = String(datasetId || '').trim();
+  if (!key || !next[key]) return next;
+  next[key] = {
+    ...next[key],
+    status: 'done',
+    timestamp: timestamp || new Date().toISOString(),
+  };
+  return next;
+}

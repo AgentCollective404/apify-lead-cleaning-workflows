@@ -139,14 +139,28 @@ def main() -> None:
         names = {node["name"] for node in workflow["nodes"]}
         if "Check duplicate delivery" not in names:
             fail(f"{folder} is missing Check duplicate delivery")
+        workflow_text = json.dumps(workflow)
+        if "$getWorkflowStaticData" in workflow_text:
+            fail(f"{folder} still uses workflow static data for dedupe")
+        if "agent-assurance-processed-datasets" not in workflow_text:
+            fail(f"{folder} must use the named processed dataset store")
+        if "Mark dataset done" not in names or "Write processing marker" not in names or "Write scrape processing marker" not in names:
+            fail(f"{folder} must claim a dataset before paid checks and mark it done after")
+        configure_node = next(node for node in workflow["nodes"] if node["name"] == "Configure workflow")
+        configure_names = {
+            assignment.get("name")
+            for assignment in configure_node["parameters"]["assignments"]["assignments"]
+        }
+        if "forceRecheck" not in configure_names:
+            fail(f"{folder} Configure workflow must include forceRecheck")
         capture = next(node for node in workflow["nodes"] if node["name"] == "Capture scraper run")
         capture_code = capture["parameters"]["jsCode"]
-        if "processedIds" not in capture_code or "defaultDatasetId" not in capture_code:
-            fail(f"{folder} Capture scraper run must record the scraper run and dataset IDs")
+        if "claimDatasetId" not in capture_code or "defaultDatasetId" not in capture_code:
+            fail(f"{folder} Capture scraper run must claim the scraper dataset before paid checks")
         duplicate = next(node for node in workflow["nodes"] if node["name"] == "Check duplicate delivery")
         duplicate_code = duplicate["parameters"]["jsCode"]
-        if "processedIds" not in duplicate_code or "triggerRunId" not in duplicate_code:
-            fail(f"{folder} Check duplicate delivery must reject a run or dataset already recorded")
+        if "claimDatasetId" not in duplicate_code:
+            fail(f"{folder} Check duplicate delivery must pass the dataset ID to the persistent claim")
         collect = next(node for node in workflow["nodes"] if node["name"] == "Collect source")
         collect_code = collect["parameters"]["jsCode"]
         if "filterSourceRecords" not in collect_code or "s.reader.items.length > s.config.maxRecords" not in collect_code:
@@ -181,7 +195,12 @@ def main() -> None:
                 fail("template 01 deteriorated-lead write must be an update matched on dedupe_key")
             prepare_update = next(node for node in workflow["nodes"] if node["name"] == "Prepare deteriorated sheet rows")
             prepare_upsert = next(node for node in workflow["nodes"] if node["name"] == "Prepare sheet rows")
-            if "last_checked_at" not in prepare_update["parameters"]["jsCode"] or "requires_review" not in prepare_update["parameters"]["jsCode"]:
+            update_code = prepare_update["parameters"]["jsCode"]
+            mapped = ((update.get("parameters") or {}).get("columns") or {}).get("value") or {}
+            for field in ("email", "email_status", "phone", "phone_status", "website", "website_status", "record_status", "review_reason", "last_checked_at"):
+                if field not in update_code or field not in mapped:
+                    fail(f"template 01 deteriorated update must write current {field}")
+            if "requires_review" not in update_code:
                 fail("template 01 deteriorated sheet rows must set last_checked_at for requires_review")
             if "last_checked_at" not in prepare_upsert["parameters"]["jsCode"]:
                 fail("template 01 upserted sheet rows must set last_checked_at")

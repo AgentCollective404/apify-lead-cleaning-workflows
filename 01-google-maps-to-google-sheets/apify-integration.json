@@ -200,7 +200,7 @@
     "Direct integrations produce separate datasets. The n8n workflow combines them into one output.",
     "Apify Console adds a payload object to Actor integration input. Local validation tools accept that extra object when datasetId is present.",
     "Testing an integration in Apify starts a real run and can incur charges.",
-    "Direct integrations do not share the n8n processed-ID record. If Apify delivers Run succeeded more than once, a direct integration can start another paid validation run."
+    "Direct integrations do not share the named processed-dataset store. If Apify delivers Run succeeded more than once, a direct integration can start another paid validation run."
   ],
   "verifiedWebExtract": {
     "actor": "agentcollective/verified-web-extract",
@@ -213,7 +213,7 @@
     "https://docs.apify.com/integrations/webhooks/actions"
   ],
   "duplicateProtection": {
-    "n8n": "A scraper run or dataset is checked only once, including when this workflow started the scrape and the success webhook arrives later. Clean and partially verified Google Sheets rows are upserted on dedupe_key. A saved row that later needs review is updated in place and is not appended. CSV outputs dedupe on dedupe_key.",
+    "n8n": "Before any paid check, the workflow reads the named Apify store agent-assurance-processed-datasets for the dataset ID. A processing or done record skips the run. Otherwise the workflow writes a processing marker, then marks it done. forceRecheck allows an intentional re-check. The named store costs effectively nothing. Clean and partially verified Google Sheets rows are upserted on dedupe_key. A saved row that later needs review is updated in place with the current contact fields and statuses, and is not appended.",
     "apifyOnly": "Direct Actor integrations can start another paid run if Apify delivers the success webhook more than once. The payload includes the source run ID. Creating the webhook uses idempotencyKey so the webhook itself is not duplicated."
   },
   "runOptions": {

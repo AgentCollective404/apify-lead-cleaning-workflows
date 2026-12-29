@@ -33,8 +33,8 @@ The recommended website check needs n8n. Do not treat the standalone Apify route
 ## Set up n8n
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
-2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
-3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment.
+2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node and in **Mark dataset done**. Never put the token in the workflow file.
+3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed.
 4. Open **Upsert leads in Google Sheets** and **Update deteriorated leads in Google Sheets**, and select your Google account on both. The sheet ID and tab come from **Configure workflow**. Create a tab named `Leads`. If the tab already has headers, include `dedupe_key`, `record_status`, `review_reason`, and `last_checked_at`.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
@@ -66,23 +66,25 @@ Email is the primary channel when this template checks email. A risky email, suc
 
 Clean and partially verified rows are upserted to Google Sheets on `dedupe_key`. Each upserted row gets `last_checked_at`.
 
-`requires_review` rows go to the review CSV. If that same `dedupe_key` is already in the sheet, **Update deteriorated leads in Google Sheets** updates the existing row only. It sets `record_status` to `requires_review`, writes `review_reason`, and sets `last_checked_at`. It never appends a new row. A review row that was never saved stays out of the sheet and remains in the CSV. `review_reason` lists missing, failed, risky, or conflicting fields. If a group has no rows, its output node produces no file.
+`requires_review` rows go to the review CSV. If that same `dedupe_key` is already in the sheet, **Update deteriorated leads in Google Sheets** updates the existing row only. It writes the current `email`, `email_status`, `phone`, `phone_status`, `website`, and `website_status`, sets `record_status` to `requires_review`, writes `review_reason`, and sets `last_checked_at`. It never appends a new row. A review row that was never saved stays out of the sheet and remains in the CSV. `review_reason` lists missing, failed, risky, or conflicting fields. If a group has no rows, its output node produces no file.
 
 ## Duplicate protection
 
 Protected:
 
-- A repeated Apify webhook with the same run ID or dataset ID is skipped in **Check duplicate delivery** before any validation Actor starts. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
-- When this workflow starts the scraper, **Capture scraper run** records that run ID and dataset ID in the same processed-ID record. If the automatic webhook is also enabled, the later success webhook for that scrape is skipped, so the paid checks run once.
-- Reusing an existing dataset ID is recorded the same way before the paid checks.
-- Google Sheets upserts clean and partially verified rows on `dedupe_key`, which is `placeId` when present. A saved row that later needs review is updated in place on the same key. These Sheets writes are still not live-verified.
+- Before any paid check, the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
+- The store is created on first use with the same Apify credential. The named store costs effectively nothing.
+- If the dataset is already marked `processing` or `done`, the run is skipped. That includes a webhook that arrives while a manual run is still checking the same dataset, and a webhook delivered twice.
+- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks, then marks it `done` after the checks.
+- A manual scrape writes that marker as soon as Apify returns the new dataset ID, before the scrape finishes, so the later success webhook does not start the paid checks again.
+- Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again.
+- Google Sheets upserts clean and partially verified rows on `dedupe_key`, which is `placeId` when present. A saved row that later needs review is updated in place on the same key, including the current contact fields and statuses.
 - The review CSV keeps the first row for each `dedupe_key`.
-- One scraper run or dataset is checked only once. A manual start records the run ID and dataset ID before the paid checks, so the later success webhook for that same scrape does not start those checks again.
 
 Not protected:
 
-- If the first accepted run fails after the ID is recorded, that same run or dataset will not retry automatically. Clear the workflow static data to check that dataset again.
-- Standalone Apify integrations do not use the n8n processed-ID record. A repeated delivery can start another paid run.
+- If the first accepted run fails after the processing marker is written, that same dataset will not retry automatically. Set `forceRecheck` to `true` to check it again.
+- Standalone Apify integrations do not use this store. A repeated delivery can start another paid run.
 
 ## Input field mapping
 
@@ -105,7 +107,7 @@ Other copied fields:
 
 Output columns: `source_id`, `name`, `profile_url`, `address`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `last_checked_at`, `source_dataset`, `dedupe_key`.
 
-`last_checked_at` is the UTC time of the latest check. Clean and partially verified upserts write the full row, including `last_checked_at`. A later `requires_review` result updates only `record_status`, `review_reason`, and `last_checked_at` on the existing row.
+`last_checked_at` is the UTC time of the latest check. Clean and partially verified upserts write the full row, including `last_checked_at`. A later `requires_review` result updates the existing row with the current `email`, `email_status`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, and `last_checked_at`.
 
 The workflow sends each distinct value once and attaches the result to every matching original record. Missing values are skipped.
 
@@ -170,4 +172,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert, and the update-only flag for a saved lead that later needs review, are still not live-verified (a CSV stand-in was used).
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed a live test on Dec 29, 2026 (service-account credential used for the test; OAuth2 in the template).

@@ -99,6 +99,12 @@
               "name": "phoneMaxTotalChargeUsd",
               "value": 0.96,
               "type": "number"
+            },
+            {
+              "id": "3a019d0e-56cf-59eb-8f9b-b77d254bf8cd",
+              "name": "forceRecheck",
+              "value": false,
+              "type": "boolean"
             }
           ]
         },
@@ -142,7 +148,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    searchStringsArray: [String(s.searchQuery || '').trim()].filter(Boolean),\n    locationQuery: String(s.locationQuery || '').trim(),\n    maxCrawledPlacesPerSearch: Number(s.maxCrawledPlacesPerSearch),\n    scrapeContacts: s.scrapeContacts === true\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  googleSheetId: String(s.googleSheetId || '').trim(),\n  googleSheetTab: String(s.googleSheetTab || 'Leads').trim() || 'Leads',\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"nwua9Gu5YrADL7ZDj\") {\n  throw new Error('Expected a successful run notification from compass/crawler-google-places.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    searchStringsArray: [String(s.searchQuery || '').trim()].filter(Boolean),\n    locationQuery: String(s.locationQuery || '').trim(),\n    maxCrawledPlacesPerSearch: Number(s.maxCrawledPlacesPerSearch),\n    scrapeContacts: s.scrapeContacts === true\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  googleSheetId: String(s.googleSheetId || '').trim(),\n  googleSheetTab: String(s.googleSheetTab || 'Leads').trim() || 'Leads',\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"nwua9Gu5YrADL7ZDj\") {\n  throw new Error('Expected a successful run notification from compass/crawler-google-places.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
       },
       "id": "19de8cf6-3e2a-5b6a-b658-b4dccda2360b",
       "name": "Read Apify completion",
@@ -237,7 +243,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nconst stamped = new Date().toISOString();\nstaticData.processedIds['run:' + run.id] = stamped;\nif (run.defaultDatasetId) staticData.processedIds['dataset:' + run.defaultDatasetId] = stamped;\nreturn [{ json: s }];"
+        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nif (!run.defaultDatasetId) throw new Error('Apify did not return a dataset ID for scraper.');\ns.claimDatasetId = String(run.defaultDatasetId);\ns.claimRunId = String(run.id);\ns.claimSource = 'manual';\ns.claimId = 'manual:' + s.claimDatasetId + ':' + Date.now();\nreturn [{ json: s }];"
       },
       "id": "2fb797c3-b52e-5228-b499-d41041c2e302",
       "name": "Capture scraper run",
@@ -328,7 +334,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nstaticData.processedIds['dataset:' + s.sourceDatasetId] = new Date().toISOString();\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
       },
       "id": "4a120613-b69e-5e86-9208-7613d27f9142",
       "name": "Prepare source download",
@@ -1468,7 +1474,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nconst runId = String(config.triggerRunId || '').trim();\nconst datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\nconst keys = [];\nif (runId) keys.push('run:' + runId);\nif (datasetId) keys.push('dataset:' + datasetId);\nif (config.dedupeWebhookDeliveries === true && !keys.length) {\n  throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n}\nif (keys.length) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nconst datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\nconst runId = String(config.triggerRunId || '').trim();\nif (config.dedupeWebhookDeliveries === true && !datasetId) {\n  throw new Error('Webhook delivery has no dataset ID to deduplicate.');\n}\ns.claimDatasetId = datasetId;\ns.claimRunId = runId;\ns.claimSource = config.dedupeWebhookDeliveries === true ? 'webhook' : 'manual';\ns.claimId = datasetId ? (s.claimSource + ':' + datasetId + ':' + Date.now()) : '';\nreturn [{ json: s }];\n"
       },
       "id": "7025ddcc-2454-5c05-ab89-498ea98f0901",
       "name": "Check duplicate delivery",
@@ -1498,7 +1504,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    searchStringsArray: [String(s.searchQuery || '').trim()].filter(Boolean),\n    locationQuery: String(s.locationQuery || '').trim(),\n    maxCrawledPlacesPerSearch: Number(s.maxCrawledPlacesPerSearch),\n    scrapeContacts: s.scrapeContacts === true\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  googleSheetId: String(s.googleSheetId || '').trim(),\n  googleSheetTab: String(s.googleSheetTab || 'Leads').trim() || 'Leads',\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    searchStringsArray: [String(s.searchQuery || '').trim()].filter(Boolean),\n    locationQuery: String(s.locationQuery || '').trim(),\n    maxCrawledPlacesPerSearch: Number(s.maxCrawledPlacesPerSearch),\n    scrapeContacts: s.scrapeContacts === true\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  googleSheetId: String(s.googleSheetId || '').trim(),\n  googleSheetTab: String(s.googleSheetTab || 'Leads').trim() || 'Leads',\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
       },
       "id": "b91bd76b-5cfe-5feb-810e-105090f8c3b2",
       "name": "Build workflow config",
@@ -1545,7 +1551,7 @@
     },
     {
       "parameters": {
-        "content": "Turn Google Maps search results into a qualified business contact list. Automatically check websites, email addresses and phone number formats, separate questionable records, and update Google Sheets without creating duplicate leads.\n\n### How it works\nAgent Assurance validation tools check websites, emails, and phone formats. The workflow skips a scraper run or dataset already checked, then marks each row clean, partially_verified, or requires_review. Clean and partially verified rows are upserted on dedupe_key with last_checked_at. A saved row that later needs review is updated in place with record_status, review_reason, and last_checked_at. That update never appends. Review rows also go to a CSV.\n\n### Setup\nAdd an Apify Header Auth credential and a Google Sheets OAuth credential on both Sheets nodes. Set the sheet ID and tab in Configure workflow. Headers must include dedupe_key, record_status, review_reason, and last_checked_at. Leave approvedToRunPaidChecks false until ready. Start manually first. Turn on the automatic start only after the workflow is active and the Apify webhook uses the production URL. Use it when a scrape started outside this workflow should be checked when it finishes. A scrape this workflow started is recorded by run ID and dataset ID, so that webhook does not check it again. Email enrichment is off by default and costs extra. Scraping costs are separate and extra. maxTotalChargeUsd is the spending cap.\n\n### Limits\nThese checks do not guarantee accuracy. A website bot wall can fail the website check. Role-based emails are flagged as risky. The phone check is format only and does not confirm that a line is live.\n\n### Customization\nChange the search, maxRecords, and spending caps in Configure workflow. Turn on scrapeContacts only for paid email enrichment.\n",
+        "content": "Turn Google Maps search results into a qualified business contact list. Automatically check websites, email addresses and phone number formats, separate questionable records, and update Google Sheets without creating duplicate leads.\n\n### How it works\nAgent Assurance validation tools check websites, emails, and phone formats. Before any paid check, the workflow reads agent-assurance-processed-datasets. A dataset marked processing or done is skipped, including a webhook that arrives during a manual check. The named store costs effectively nothing. Set forceRecheck to true only to check that dataset again. Clean and partially verified rows are upserted on dedupe_key with last_checked_at. A saved row that later needs review is updated in place with the current contact fields and statuses, record_status, review_reason, and last_checked_at. That update never appends. Review rows also go to a CSV.\n\n### Setup\nAdd the Apify Header Auth credential on every HTTP Request node and on Mark dataset done, and a Google Sheets OAuth credential on both Sheets nodes. Leave approvedToRunPaidChecks and forceRecheck false until ready. Start manually first. Turn on the automatic start only after the workflow is active and the webhook uses the production URL. Email enrichment is off by default and costs extra. Scraping costs are separate and extra.\n\n### Limits\nThese checks do not guarantee accuracy. A website bot wall can fail the website check. Role-based emails are flagged as risky. The phone check is format only.\n\n### Customization\nChange the search, maxRecords, and spending caps in Configure workflow.\n",
         "height": 860,
         "width": 600,
         "color": 1
@@ -1577,9 +1583,9 @@
     },
     {
       "parameters": {
-        "content": "## Dedupe\nSkip a run or dataset that was already checked, including a webhook for a scrape this workflow started.",
-        "height": 220,
-        "width": 280,
+        "content": "## Dedupe\nBefore any paid check, read the named Apify store agent-assurance-processed-datasets for this dataset ID. If a processing or done record is already there, skip the run. Otherwise write a processing marker, then mark it done after the checks. Set forceRecheck to true in Configure workflow only when you intentionally want to check the same dataset again. The named store costs effectively nothing.",
+        "height": 280,
+        "width": 520,
         "color": 7
       },
       "id": "0a23794f-e7d9-5e66-8da2-cf448a2b9df9",
@@ -1673,7 +1679,7 @@
     },
     {
       "parameters": {
-        "content": "## Output\nUpsert clean and partially verified rows to Google Sheets on dedupe_key and set last_checked_at. Update an existing row only when a saved lead later needs review: set record_status, review_reason, and last_checked_at. That update never appends. Review rows also go to the CSV. Columns include record_status, review_reason, last_checked_at, and dedupe_key.",
+        "content": "## Output\nUpsert clean and partially verified rows to Google Sheets on dedupe_key and set last_checked_at. When a saved lead later needs review, update that existing row only: write the current email, email_status, phone, phone_status, website, website_status, record_status, review_reason, and last_checked_at. That update never appends. Review rows also go to the CSV.",
         "height": 680,
         "width": 560,
         "color": 7
@@ -1691,7 +1697,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const seen = new Set();\nconst rows = [];\nconst checkedAt = new Date().toISOString();\nfor (const item of $input.all()) {\n  const status = String(item.json.record_status || '');\n  if (status !== 'requires_review') continue;\n  const key = String(item.json.dedupe_key || '');\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  let reason = item.json.review_reason == null ? '' : String(item.json.review_reason);\n  if (/^[\\s]*[=+\\-@]/.test(reason) || /^[\\t\\r\\n]/.test(reason)) reason = \"'\" + reason;\n  rows.push({ json: {\n    dedupe_key: key,\n    record_status: 'requires_review',\n    review_reason: reason,\n    last_checked_at: checkedAt\n  }});\n}\nreturn rows;\n"
+        "jsCode": "const seen = new Set();\nconst rows = [];\nconst checkedAt = new Date().toISOString();\nfunction cell(value) {\n  let text = value == null ? '' : String(value);\n  if (/^[\\s]*[=+\\-@]/.test(text) || /^[\\t\\r\\n]/.test(text)) {\n    if (!/^\\+[1-9][0-9]{6,14}$/.test(text)) text = \"'\" + text;\n  }\n  return text;\n}\nfor (const item of $input.all()) {\n  const status = String(item.json.record_status || '');\n  if (status !== 'requires_review') continue;\n  const key = String(item.json.dedupe_key || '');\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  rows.push({ json: {\n    dedupe_key: key,\n    email: cell(item.json.email),\n    email_status: cell(item.json.email_status),\n    phone: cell(item.json.phone),\n    phone_status: cell(item.json.phone_status),\n    website: cell(item.json.website),\n    website_status: cell(item.json.website_status),\n    record_status: 'requires_review',\n    review_reason: cell(item.json.review_reason),\n    last_checked_at: checkedAt\n  }});\n}\nreturn rows;\n"
       },
       "id": "a7c4e2b1-6d90-5f18-9c3a-2b8e4d1f0a77",
       "name": "Prepare deteriorated sheet rows",
@@ -1720,6 +1726,12 @@
           "mappingMode": "defineBelow",
           "value": {
             "dedupe_key": "={{ $json.dedupe_key }}",
+            "email": "={{ $json.email }}",
+            "email_status": "={{ $json.email_status }}",
+            "phone": "={{ $json.phone }}",
+            "phone_status": "={{ $json.phone_status }}",
+            "website": "={{ $json.website }}",
+            "website_status": "={{ $json.website_status }}",
             "record_status": "={{ $json.record_status }}",
             "review_reason": "={{ $json.review_reason }}",
             "last_checked_at": "={{ $json.last_checked_at }}"
@@ -1745,6 +1757,395 @@
         "googleSheetsOAuth2Api": {
           "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
           "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "608a5e64-4998-5482-93de-63284a517b5d",
+              "leftValue": "={{ Boolean($json.claimDatasetId) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "27f35111-6c16-5a89-9e33-ca6d61455fae",
+      "name": "Dataset ID known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/key-value-stores?name=agent-assurance-processed-datasets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "8f079edb-0174-509e-a04e-9a9350ef6ff8",
+      "name": "Ensure processed store",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        1800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure processed store').first().json.data.id + '/records/' + encodeURIComponent($('Check duplicate delivery').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "81dca1f4-c3aa-59dc-8b1b-7459f159c165",
+      "name": "Read processed dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        1800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const state = $('Check duplicate delivery').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nif (status === 200 && state.config && state.config.forceRecheck !== true) return [];\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nreturn [{ json: state }];\n"
+      },
+      "id": "66876852-0bf9-55c4-9496-888f99898719",
+      "name": "Decide dataset claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure processed store').first().json.data.id + '/records/' + encodeURIComponent($('Check duplicate delivery').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'processing', timestamp: new Date().toISOString(), source: $('Check duplicate delivery').first().json.claimSource, datasetId: $('Check duplicate delivery').first().json.claimDatasetId, runId: $('Check duplicate delivery').first().json.claimRunId, claimId: $('Check duplicate delivery').first().json.claimId }) }}"
+      },
+      "id": "71a8d9ee-03bc-515c-bf50-b1f98483de93",
+      "name": "Write processing marker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        1800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure processed store').first().json.data.id + '/records/' + encodeURIComponent($('Check duplicate delivery').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5c7134e1-669c-51d8-9c79-344f0e1033f8",
+      "name": "Read dataset claim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        1800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const state = $('Check duplicate delivery').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nconst body = response.body || {};\nif (status !== 200 || body.claimId !== state.claimId || body.status !== 'processing') return [];\nreturn [{ json: state }];\n"
+      },
+      "id": "e5478b22-5292-527d-b952-4a7ff2ae9d6b",
+      "name": "Confirm dataset claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Check duplicate delivery').first().json }];"
+      },
+      "id": "d6d503b7-05f0-584c-bde0-52befb17a108",
+      "name": "Resume claimed dataset",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/key-value-stores?name=agent-assurance-processed-datasets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "08cdf57f-2549-522c-bd31-8e1fc474b0ab",
+      "name": "Ensure scrape store",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        2040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure scrape store').first().json.data.id + '/records/' + encodeURIComponent($('Capture scraper run').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ac1642bf-535c-5373-b455-f53926716f45",
+      "name": "Read scrape dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        2040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const state = $('Capture scraper run').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nif (status === 200 && state.config && state.config.forceRecheck !== true) return [];\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nreturn [{ json: state }];\n"
+      },
+      "id": "21db345a-3084-5e06-b1e1-572faffa2f6d",
+      "name": "Decide scrape claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        2040
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure scrape store').first().json.data.id + '/records/' + encodeURIComponent($('Capture scraper run').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'processing', timestamp: new Date().toISOString(), source: $('Capture scraper run').first().json.claimSource, datasetId: $('Capture scraper run').first().json.claimDatasetId, runId: $('Capture scraper run').first().json.claimRunId, claimId: $('Capture scraper run').first().json.claimId }) }}"
+      },
+      "id": "6928db65-9c39-5da9-8870-e54d5de51235",
+      "name": "Write scrape processing marker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        2040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure scrape store').first().json.data.id + '/records/' + encodeURIComponent($('Capture scraper run').first().json.claimDatasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "5d1b7b51-6002-55e9-9355-721c99f180b3",
+      "name": "Read scrape claim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        2040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const state = $('Capture scraper run').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nconst body = response.body || {};\nif (status !== 200 || body.claimId !== state.claimId || body.status !== 'processing') return [];\nreturn [{ json: state }];\n"
+      },
+      "id": "c415b147-ed7c-5039-b462-23496ed9f81b",
+      "name": "Confirm scrape claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        2040
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Capture scraper run').first().json }];"
+      },
+      "id": "fd6016ea-89d1-5ab4-a367-5ec1cba7fa0a",
+      "name": "Resume scrape claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        2040
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return await (async () => {\nconst rows = $input.all();\nconst datasetId = String((rows[0] && rows[0].json && rows[0].json.source_dataset) || '').trim();\nif (!datasetId) throw new Error('No dataset ID is available to mark the check done.');\nconst created = await this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'POST',\n  url: 'https://api.apify.com/v2/key-value-stores?name=agent-assurance-processed-datasets',\n  json: true,\n});\nconst storeId = created && created.data && created.data.id;\nif (!storeId) throw new Error('Could not open the processed dataset store.');\nconst current = await this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'GET',\n  url: 'https://api.apify.com/v2/key-value-stores/' + storeId + '/records/' + encodeURIComponent(datasetId),\n  json: true,\n  returnFullResponse: true,\n  ignoreHttpStatusErrors: true,\n});\nconst previous = current && current.statusCode === 200 ? (current.body || {}) : {};\nawait this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'PUT',\n  url: 'https://api.apify.com/v2/key-value-stores/' + storeId + '/records/' + encodeURIComponent(datasetId),\n  headers: { 'Content-Type': 'application/json' },\n  body: {\n    status: 'done',\n    timestamp: new Date().toISOString(),\n    source: previous.source || '',\n    claimId: previous.claimId || '',\n    runId: previous.runId || '',\n    datasetId,\n  },\n  json: true,\n});\nreturn rows;\n})();\n"
+      },
+      "id": "2c4689ec-ed5c-5892-a350-ce5fe783e781",
+      "name": "Mark dataset done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        2280
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
         }
       }
     }
@@ -1838,7 +2239,7 @@
       "main": [
         [
           {
-            "node": "scraper finished?",
+            "node": "Ensure scrape store",
             "type": "main",
             "index": 0
           }
@@ -2410,12 +2811,7 @@
       "main": [
         [
           {
-            "node": "Prepare sheet rows",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Ready to use",
+            "node": "Mark dataset done",
             "type": "main",
             "index": 0
           }
@@ -2455,7 +2851,7 @@
       "main": [
         [
           {
-            "node": "Use existing dataset",
+            "node": "Dataset ID known?",
             "type": "main",
             "index": 0
           }
@@ -2507,6 +2903,194 @@
         [
           {
             "node": "Update deteriorated leads in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dataset ID known?": {
+      "main": [
+        [
+          {
+            "node": "Ensure processed store",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use existing dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure processed store": {
+      "main": [
+        [
+          {
+            "node": "Read processed dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read processed dataset": {
+      "main": [
+        [
+          {
+            "node": "Decide dataset claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide dataset claim": {
+      "main": [
+        [
+          {
+            "node": "Write processing marker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write processing marker": {
+      "main": [
+        [
+          {
+            "node": "Read dataset claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read dataset claim": {
+      "main": [
+        [
+          {
+            "node": "Confirm dataset claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm dataset claim": {
+      "main": [
+        [
+          {
+            "node": "Resume claimed dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume claimed dataset": {
+      "main": [
+        [
+          {
+            "node": "Use existing dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure scrape store": {
+      "main": [
+        [
+          {
+            "node": "Read scrape dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read scrape dataset": {
+      "main": [
+        [
+          {
+            "node": "Decide scrape claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide scrape claim": {
+      "main": [
+        [
+          {
+            "node": "Write scrape processing marker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write scrape processing marker": {
+      "main": [
+        [
+          {
+            "node": "Read scrape claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read scrape claim": {
+      "main": [
+        [
+          {
+            "node": "Confirm scrape claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm scrape claim": {
+      "main": [
+        [
+          {
+            "node": "Resume scrape claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume scrape claim": {
+      "main": [
+        [
+          {
+            "node": "scraper finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark dataset done": {
+      "main": [
+        [
+          {
+            "node": "Prepare sheet rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ready to use",
             "type": "main",
             "index": 0
           }

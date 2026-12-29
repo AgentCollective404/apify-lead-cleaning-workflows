@@ -2,7 +2,7 @@
 'use strict';
 
 const assert = require('assert');
-const { channelOutcome, classifyRecord, stableKey, filterSourceRecords, acceptDelivery, recordProcessed, applyLeadSheet } = require('./classify');
+const { channelOutcome, classifyRecord, stableKey, filterSourceRecords, applyLeadSheet, claimProcessedDataset, confirmProcessedClaim, markProcessedDatasetDone } = require('./classify');
 
 function classify(checks, values, results, extra) {
   const channelOutcomes = {};
@@ -270,19 +270,61 @@ assert.notStrictEqual(
 );
 console.log('PASS unavailable pages keep unique url keys and require review');
 
-const processedIds = {};
-const manualRun = recordProcessed(processedIds, 'run-manual-1', 'dataset-manual-1', '2026-12-29T00:00:00.000Z');
-const webhookReplay = acceptDelivery(manualRun, 'run-manual-1', 'dataset-manual-1', '2026-12-29T00:01:00.000Z');
-assert.strictEqual(webhookReplay.accepted, false);
-const webhookByDatasetOnly = acceptDelivery(manualRun, '', 'dataset-manual-1');
-assert.strictEqual(webhookByDatasetOnly.accepted, false);
-const webhookByRunOnly = acceptDelivery(manualRun, 'run-manual-1', '');
-assert.strictEqual(webhookByRunOnly.accepted, false);
-const freshWebhook = acceptDelivery(manualRun, 'run-other', 'dataset-other');
-assert.strictEqual(freshWebhook.accepted, true);
-const secondDelivery = acceptDelivery(freshWebhook.processedIds, 'run-other', 'dataset-other');
-assert.strictEqual(secondDelivery.accepted, false);
-console.log('PASS manual scrape IDs block a later webhook for the same run or dataset');
+let processedStore = {};
+const manualClaim = claimProcessedDataset(processedStore, 'dataset-manual-1', {
+  source: 'manual',
+  timestamp: '2026-12-29T00:00:00.000Z',
+  claimId: 'manual-1',
+  runId: 'run-manual-1',
+});
+assert.strictEqual(manualClaim.proceed, true);
+processedStore = manualClaim.store;
+assert.strictEqual(confirmProcessedClaim(processedStore, 'dataset-manual-1', 'manual-1'), true);
+const webhookDuringProcessing = claimProcessedDataset(processedStore, 'dataset-manual-1', {
+  source: 'webhook',
+  timestamp: '2026-12-29T00:01:00.000Z',
+  claimId: 'webhook-mid',
+  runId: 'run-manual-1',
+});
+assert.strictEqual(webhookDuringProcessing.proceed, false);
+assert.strictEqual(webhookDuringProcessing.reason, 'processing');
+processedStore = markProcessedDatasetDone(processedStore, 'dataset-manual-1', '2026-12-29T00:02:00.000Z');
+assert.strictEqual(processedStore['dataset-manual-1'].status, 'done');
+const webhookAfterManual = claimProcessedDataset(processedStore, 'dataset-manual-1', {
+  source: 'webhook',
+  timestamp: '2026-12-29T00:03:00.000Z',
+  claimId: 'webhook-after',
+  runId: 'run-manual-1',
+});
+assert.strictEqual(webhookAfterManual.proceed, false);
+assert.strictEqual(webhookAfterManual.reason, 'done');
+console.log('PASS a manual run blocks a webhook for the same dataset, including while processing');
+
+let webhookStore = {};
+const firstWebhook = claimProcessedDataset(webhookStore, 'dataset-hook-1', {
+  source: 'webhook',
+  timestamp: '2026-12-29T01:00:00.000Z',
+  claimId: 'hook-1',
+  runId: 'run-hook-1',
+});
+assert.strictEqual(firstWebhook.proceed, true);
+webhookStore = markProcessedDatasetDone(firstWebhook.store, 'dataset-hook-1', '2026-12-29T01:01:00.000Z');
+const secondWebhook = claimProcessedDataset(webhookStore, 'dataset-hook-1', {
+  source: 'webhook',
+  timestamp: '2026-12-29T01:02:00.000Z',
+  claimId: 'hook-2',
+  runId: 'run-hook-1',
+});
+assert.strictEqual(secondWebhook.proceed, false);
+const forced = claimProcessedDataset(webhookStore, 'dataset-hook-1', {
+  source: 'manual',
+  forceRecheck: true,
+  timestamp: '2026-12-29T01:03:00.000Z',
+  claimId: 'force-1',
+});
+assert.strictEqual(forced.proceed, true);
+assert.strictEqual(forced.store['dataset-hook-1'].status, 'processing');
+console.log('PASS a webhook delivered twice is skipped, and forceRecheck can claim the dataset again');
 
 const savedSheet = applyLeadSheet(
   [],
@@ -292,7 +334,12 @@ const savedSheet = applyLeadSheet(
       name: 'Acme Dental',
       record_status: 'clean',
       review_reason: '',
+      email: 'old@acme.example',
+      email_status: 'valid',
       phone: '+12155550100',
+      phone_status: 'valid',
+      website: 'https://acme.example',
+      website_status: 'ok',
     },
   ],
   '2026-12-01T00:00:00.000Z'
@@ -308,7 +355,12 @@ const deteriorated = applyLeadSheet(
       name: 'Acme Dental',
       record_status: 'requires_review',
       review_reason: 'website: https://acme.example (down)',
-      phone: '+12155550100',
+      email: 'new@acme.example',
+      email_status: 'invalid',
+      phone: '+12155550199',
+      phone_status: 'invalid',
+      website: 'https://acme.example',
+      website_status: 'down',
     },
     {
       dedupe_key: 'id:place-new',
@@ -325,7 +377,12 @@ assert.strictEqual(deteriorated[0].record_status, 'requires_review');
 assert.strictEqual(deteriorated[0].review_reason, 'website: https://acme.example (down)');
 assert.strictEqual(deteriorated[0].last_checked_at, '2026-12-29T12:00:00.000Z');
 assert.strictEqual(deteriorated[0].name, 'Acme Dental');
-assert.strictEqual(deteriorated[0].phone, '+12155550100');
+assert.strictEqual(deteriorated[0].email, 'new@acme.example');
+assert.strictEqual(deteriorated[0].email_status, 'invalid');
+assert.strictEqual(deteriorated[0].phone, '+12155550199');
+assert.strictEqual(deteriorated[0].phone_status, 'invalid');
+assert.strictEqual(deteriorated[0].website, 'https://acme.example');
+assert.strictEqual(deteriorated[0].website_status, 'down');
 console.log('PASS a saved lead that later requires review is flagged in place and is not appended');
 
 if (failed) {
