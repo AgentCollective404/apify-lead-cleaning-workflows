@@ -326,6 +326,39 @@ assert.strictEqual(forced.proceed, true);
 assert.strictEqual(forced.store['dataset-hook-1'].status, 'processing');
 console.log('PASS a webhook delivered twice is skipped, and forceRecheck can claim the dataset again');
 
+let staleStore = {
+  'dataset-stale': {
+    status: 'processing',
+    timestamp: '2026-12-29T02:00:00.000Z',
+    claimId: 'old-claim',
+  },
+};
+const freshProcessing = claimProcessedDataset(staleStore, 'dataset-stale', {
+  source: 'webhook',
+  now: '2026-12-29T03:00:00.000Z',
+  timestamp: '2026-12-29T03:00:00.000Z',
+  processingTimeoutMinutes: 120,
+  claimId: 'new-claim',
+});
+assert.strictEqual(freshProcessing.proceed, false);
+const expiredProcessing = claimProcessedDataset(staleStore, 'dataset-stale', {
+  source: 'webhook',
+  now: '2026-12-29T04:00:00.000Z',
+  timestamp: '2026-12-29T04:00:00.000Z',
+  processingTimeoutMinutes: 120,
+  claimId: 'reclaim',
+});
+assert.strictEqual(expiredProcessing.proceed, true);
+assert.strictEqual(expiredProcessing.store['dataset-stale'].claimId, 'reclaim');
+const doneStillBlocks = claimProcessedDataset(
+  { 'dataset-done': { status: 'done', timestamp: '2026-12-29T00:00:00.000Z' } },
+  'dataset-done',
+  { now: '2026-12-29T08:00:00.000Z', processingTimeoutMinutes: 120, claimId: 'late' }
+);
+assert.strictEqual(doneStillBlocks.proceed, false);
+assert.strictEqual(doneStillBlocks.reason, 'done');
+console.log('PASS a processing marker older than the timeout can be reclaimed, and a done marker still blocks');
+
 const savedSheet = applyLeadSheet(
   [],
   [

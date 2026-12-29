@@ -295,7 +295,13 @@ function claimProcessedDataset(store, datasetId, options) {
   if (!key) return { proceed: false, reason: 'missing-dataset', store: next };
   const existing = next[key];
   if (existing && settings.forceRecheck !== true) {
-    return { proceed: false, reason: existing.status || 'present', store: next };
+    const timeoutMinutes = Number(settings.processingTimeoutMinutes);
+    const timeoutMs = (Number.isFinite(timeoutMinutes) && timeoutMinutes > 0 ? timeoutMinutes : 120) * 60 * 1000;
+    const ageMs = Date.parse(settings.now || settings.timestamp || '') - Date.parse(existing.timestamp || '');
+    const staleProcessing = existing.status === 'processing' && Number.isFinite(ageMs) && ageMs >= timeoutMs;
+    if (!staleProcessing) {
+      return { proceed: false, reason: existing.status || 'present', store: next };
+    }
   }
   next[key] = {
     status: 'processing',

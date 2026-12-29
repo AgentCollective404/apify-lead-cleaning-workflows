@@ -50,7 +50,7 @@ Standalone Apify integrations do not apply these categories.
 
 ## Duplicate protection
 
-Apify can deliver a success webhook more than once. n8n does not keep workflow static data after a manual or test execution, so the workflows do not use it for dedupe. Before any paid check, both the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The store is created on first use with the same Apify credential. If a processing or done record is already there, the run is skipped. If it is absent, the workflow writes a processing marker with a timestamp and source before the paid checks, so a webhook that arrives mid-run is also skipped. After the checks, the record is marked done. Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again. The named store costs effectively nothing.
+Apify can deliver a success webhook more than once. n8n does not keep workflow static data after a manual or test execution, so the workflows do not use it for dedupe. Before any paid check, both the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The store is created on first use with the same Apify credential. If a done record is already there, the run is skipped unless `forceRecheck` is `true`. A processing marker also skips the run until `processingTimeoutMinutes` has passed. The default is 120 minutes. After that, the stale processing marker can be claimed again. If the dataset is absent, the workflow writes a processing marker with a timestamp and source before the paid checks, so a webhook that arrives mid-run is also skipped. The dataset is marked done only after the output branches succeed. A failed Sheets write leaves the marker at processing, so it stays reclaimable after the timeout. Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again. The named store costs effectively nothing.
 
 Google Sheets rows are upserted on `dedupe_key`. In the Google Maps workflow, a saved lead that later needs review is updated in place, including the current contact fields and statuses, and is not appended again. CSV files drop later rows with the same `dedupe_key` inside that download.
 
@@ -68,7 +68,7 @@ Standalone Apify integrations do not share that store. A repeated delivery can s
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed a live test on Dec 29, 2026 (service-account credential used for the test; OAuth2 in the template).
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed on commit `7228571` (service-account credential used for the test; OAuth2 in the template). The check-once store version is pending a live retest.
 
 Run `python3 validate.py` and `node test_classification.js` from the repository root to parse every JSON file and check the classification samples without network access.
 

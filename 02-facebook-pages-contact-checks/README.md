@@ -27,7 +27,7 @@ Use n8n when you need classification, one row per page, or duplicate protection.
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node and in **Mark dataset done**. Never put the token in the workflow file.
-3. Edit the **Configure workflow** Edit Fields node. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed. Replace the Facebook page URL and review `maxRecords` and the spending caps.
+3. Edit the **Configure workflow** Edit Fields node. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed. `processingTimeoutMinutes` defaults to 120. Replace the Facebook page URL and review `maxRecords` and the spending caps.
 4. After a run, download **Download clean CSV**, **Download partially verified CSV**, and **Download review CSV**.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
@@ -58,14 +58,15 @@ Email is the primary channel. A risky email goes to `requires_review` even if th
 Protected:
 
 - Before any paid check, the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The store is created on first use with the same Apify credential and costs effectively nothing.
-- If that dataset is already marked `processing` or `done`, the run is skipped. This covers a webhook delivered twice, and a webhook that arrives while a manual run is still checking the same dataset.
-- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks, then marks it `done` after the checks.
+- If that dataset is already marked `done`, the run is skipped unless `forceRecheck` is `true`.
+- If the dataset is marked `processing`, the run is skipped until `processingTimeoutMinutes` has passed. The default is 120 minutes. After that, the stale marker can be claimed again. This covers a webhook delivered twice, and a webhook that arrives while a manual run is still checking the same dataset.
+- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks. It marks the dataset `done` only after the CSV outputs succeed.
 - Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again.
 - Each CSV keeps the first row for each `dedupe_key`, which is the Facebook `pageId` when present.
 
 Not protected:
 
-- If the first accepted run fails after the processing marker is written, set `forceRecheck` to `true` to check that dataset again.
+- If a run fails after the processing marker is written, the dataset stays reclaimable after `processingTimeoutMinutes`. Set `forceRecheck` to `true` to check it again immediately.
 - A CSV download is a snapshot. It does not update a previous file on disk.
 - Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 
@@ -143,4 +144,4 @@ Assumes 1,000 records with one value per check. Scraping costs are separate and 
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route.
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The check-once store version is pending a live retest.

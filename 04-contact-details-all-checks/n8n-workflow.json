@@ -81,6 +81,12 @@
               "name": "forceRecheck",
               "value": false,
               "type": "boolean"
+            },
+            {
+              "id": "be7de8ad-e477-5030-80f1-f8fff55a10cc",
+              "name": "processingTimeoutMinutes",
+              "value": 120,
+              "type": "number"
             }
           ]
         },
@@ -124,7 +130,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.startWebsite || '').trim() }],\n    proxyConfig: { useApifyProxy: true },\n    mergeContacts: true,\n    maxDepth: Number(s.maxDepth)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"9Sk4JJhEma9vBKqrg\") {\n  throw new Error('Expected a successful run notification from vdrmota/contact-info-scraper.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.startWebsite || '').trim() }],\n    proxyConfig: { useApifyProxy: true },\n    mergeContacts: true,\n    maxDepth: Number(s.maxDepth)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  processingTimeoutMinutes: Number(s.processingTimeoutMinutes) > 0 ? Number(s.processingTimeoutMinutes) : 120,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"9Sk4JJhEma9vBKqrg\") {\n  throw new Error('Expected a successful run notification from vdrmota/contact-info-scraper.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
       },
       "id": "65f977d0-ee37-5005-8743-5bfe042fef14",
       "name": "Read Apify completion",
@@ -1492,7 +1498,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.startWebsite || '').trim() }],\n    proxyConfig: { useApifyProxy: true },\n    mergeContacts: true,\n    maxDepth: Number(s.maxDepth)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.startWebsite || '').trim() }],\n    proxyConfig: { useApifyProxy: true },\n    mergeContacts: true,\n    maxDepth: Number(s.maxDepth)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  forceRecheck: s.forceRecheck === true,\n  processingTimeoutMinutes: Number(s.processingTimeoutMinutes) > 0 ? Number(s.processingTimeoutMinutes) : 120,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
       },
       "id": "7d25f3fb-faf4-5a2e-bf2a-91a974da8df0",
       "name": "Build workflow config",
@@ -1539,7 +1545,7 @@
     },
     {
       "parameters": {
-        "content": "### How it works\nThis workflow helps people who already have a website list collect contact details, then check websites, emails, and phones with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a dataset already recorded in the named Apify store agent-assurance-processed-datasets, and writes clean, partially_verified, and requires_review CSV files.\n\n### Setup\nAdd an Apify Header Auth credential and replace the start website in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Validation for 1,000 records is about $2.54 if every check runs once. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\nSet forceRecheck to true in Configure workflow only when you intentionally want to check the same dataset again. The named store costs effectively nothing.\n\n### Customization\nChange the start URL, crawl depth, maxRecords, and spending caps in Configure workflow.\n",
+        "content": "### How it works\nThis workflow helps people who already have a website list collect contact details, then check websites, emails, and phones with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a dataset already recorded in the named Apify store agent-assurance-processed-datasets, and writes clean, partially_verified, and requires_review CSV files.\n\n### Setup\nAdd an Apify Header Auth credential and replace the start website in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Validation for 1,000 records is about $2.54 if every check runs once. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\nSet forceRecheck to true in Configure workflow only when you intentionally want to check the same dataset again. The named store costs effectively nothing.\n\n### Customization\nChange the start URL, crawl depth, maxRecords, and spending caps in Configure workflow.\n\nA processing marker older than processingTimeoutMinutes, default 120, can be claimed again. A done marker still blocks unless forceRecheck is true.\n",
         "height": 520,
         "width": 560,
         "color": 1
@@ -1571,7 +1577,7 @@
     },
     {
       "parameters": {
-        "content": "## Dedupe\nBefore any paid check, read the named Apify store agent-assurance-processed-datasets for this dataset ID. Skip the run if that dataset is already processing or done. Set forceRecheck to true only to check it again. The named store costs effectively nothing.",
+        "content": "## Dedupe\nBefore any paid check, read agent-assurance-processed-datasets. A done marker blocks the dataset unless forceRecheck is true. A processing marker blocks it until processingTimeoutMinutes has passed, default 120. The dataset is marked done only after the outputs succeed.",
         "height": 160,
         "width": 320,
         "color": 7
@@ -1778,7 +1784,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const state = $('Check duplicate delivery').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nif (status === 200 && state.config && state.config.forceRecheck !== true) return [];\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nreturn [{ json: state }];\n"
+        "jsCode": "const state = $('Check duplicate delivery').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nconst body = response.body || {};\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nif (status === 404 || (state.config && state.config.forceRecheck === true)) {\n  return [{ json: state }];\n}\nif (body.status === 'processing') {\n  const timeoutMinutes = Number(state.config && state.config.processingTimeoutMinutes);\n  const timeoutMs = (Number.isFinite(timeoutMinutes) && timeoutMinutes > 0 ? timeoutMinutes : 120) * 60 * 1000;\n  const ageMs = Date.now() - Date.parse(body.timestamp || '');\n  if (Number.isFinite(ageMs) && ageMs >= timeoutMs) return [{ json: state }];\n}\nreturn [];\n"
       },
       "id": "66876852-0bf9-55c4-9496-888f99898719",
       "name": "Decide dataset claim",
@@ -1945,7 +1951,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const state = $('Capture scraper run').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nif (status === 200 && state.config && state.config.forceRecheck !== true) return [];\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nreturn [{ json: state }];\n"
+        "jsCode": "const state = $('Capture scraper run').first().json;\nconst response = $input.first().json || {};\nconst status = Number(response.statusCode);\nconst body = response.body || {};\nif (status !== 200 && status !== 404) {\n  throw new Error('Could not read the processed dataset record. HTTP ' + status);\n}\nif (status === 404 || (state.config && state.config.forceRecheck === true)) {\n  return [{ json: state }];\n}\nif (body.status === 'processing') {\n  const timeoutMinutes = Number(state.config && state.config.processingTimeoutMinutes);\n  const timeoutMs = (Number.isFinite(timeoutMinutes) && timeoutMinutes > 0 ? timeoutMinutes : 120) * 60 * 1000;\n  const ageMs = Date.now() - Date.parse(body.timestamp || '');\n  if (Number.isFinite(ageMs) && ageMs >= timeoutMs) return [{ json: state }];\n}\nreturn [];\n"
       },
       "id": "21db345a-3084-5e06-b1e1-572faffa2f6d",
       "name": "Decide scrape claim",
@@ -2053,22 +2059,176 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return await (async () => {\nconst rows = $input.all();\nconst datasetId = String((rows[0] && rows[0].json && rows[0].json.source_dataset) || '').trim();\nif (!datasetId) throw new Error('No dataset ID is available to mark the check done.');\nconst created = await this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'POST',\n  url: 'https://api.apify.com/v2/key-value-stores?name=agent-assurance-processed-datasets',\n  json: true,\n});\nconst storeId = created && created.data && created.data.id;\nif (!storeId) throw new Error('Could not open the processed dataset store.');\nconst current = await this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'GET',\n  url: 'https://api.apify.com/v2/key-value-stores/' + storeId + '/records/' + encodeURIComponent(datasetId),\n  json: true,\n  returnFullResponse: true,\n  ignoreHttpStatusErrors: true,\n});\nconst previous = current && current.statusCode === 200 ? (current.body || {}) : {};\nawait this.helpers.httpRequestWithAuthentication.call(this, 'httpHeaderAuth', {\n  method: 'PUT',\n  url: 'https://api.apify.com/v2/key-value-stores/' + storeId + '/records/' + encodeURIComponent(datasetId),\n  headers: { 'Content-Type': 'application/json' },\n  body: {\n    status: 'done',\n    timestamp: new Date().toISOString(),\n    source: previous.source || '',\n    claimId: previous.claimId || '',\n    runId: previous.runId || '',\n    datasetId,\n  },\n  json: true,\n});\nreturn rows;\n})();\n"
+        "jsCode": "const rows = $('Combine results').all();\nconst wanted = [\"clean\"];\nconst matched = rows.filter((row) => wanted.includes(String(row.json.record_status || '')));\nif (matched.length) return [];\nreturn [{ json: { outputBranch: 'clean', empty: true } }];\n"
       },
-      "id": "2c4689ec-ed5c-5892-a350-ce5fe783e781",
-      "name": "Mark dataset done",
+      "id": "7b134e8e-8449-5250-ba79-d087a33a747c",
+      "name": "No clean output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        2280
+        960,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { outputBranch: 'clean', empty: false } }];"
+      },
+      "id": "b81e7193-0742-538b-aef4-1994830edb34",
+      "name": "clean output ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $('Combine results').all();\nconst wanted = [\"partially_verified\"];\nconst matched = rows.filter((row) => wanted.includes(String(row.json.record_status || '')));\nif (matched.length) return [];\nreturn [{ json: { outputBranch: 'partial', empty: true } }];\n"
+      },
+      "id": "1d958bfd-2e45-52fa-817f-db1cadc79817",
+      "name": "No partial output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { outputBranch: 'partial', empty: false } }];"
+      },
+      "id": "7226e842-60b7-5238-a9ae-c1f6d3446da1",
+      "name": "partial output ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $('Combine results').all();\nconst wanted = [\"requires_review\"];\nconst matched = rows.filter((row) => wanted.includes(String(row.json.record_status || '')));\nif (matched.length) return [];\nreturn [{ json: { outputBranch: 'review', empty: true } }];\n"
+      },
+      "id": "ad4123a0-2484-5db4-8bda-7d59c33e9325",
+      "name": "No review output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        2720
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { outputBranch: 'review', empty: false } }];"
+      },
+      "id": "edb737ed-f9f7-5818-a06f-6947eee306b2",
+      "name": "review output ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        2720
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "1bcfca56-218d-5e35-8a04-83c29dac9ea5",
+      "name": "Outputs finished",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2160,
+        2480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const datasetId = String(($('Combine results').first().json || {}).source_dataset || '').trim();\nif (!datasetId) throw new Error('No dataset ID is available to mark the check done.');\nreturn [{ json: { datasetId } }];\n"
+      },
+      "id": "2d65bf61-0f08-5113-b925-00b29476e982",
+      "name": "Prepare dataset done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        2480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/key-value-stores?name=agent-assurance-processed-datasets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a6531072-b502-5209-989f-2ae0843a5398",
+      "name": "Ensure done store",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        2480
       ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
           "name": "Apify API token"
         }
-      }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://api.apify.com/v2/key-value-stores/' + $('Ensure done store').first().json.data.id + '/records/' + encodeURIComponent($('Prepare dataset done').first().json.datasetId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'done', timestamp: new Date().toISOString(), datasetId: $('Prepare dataset done').first().json.datasetId }) }}"
+      },
+      "id": "13cc3375-3a91-5bca-b718-09de0fac198c",
+      "name": "Mark dataset done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        2480
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false
     }
   ],
   "connections": {
@@ -2732,7 +2892,22 @@
       "main": [
         [
           {
-            "node": "Mark dataset done",
+            "node": "Ready to use",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "No clean output",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "No partial output",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "No review output",
             "type": "main",
             "index": 0
           }
@@ -3009,11 +3184,132 @@
         ]
       ]
     },
-    "Mark dataset done": {
+    "No clean output": {
       "main": [
         [
           {
-            "node": "Ready to use",
+            "node": "clean output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download clean CSV": {
+      "main": [
+        [
+          {
+            "node": "clean output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No partial output": {
+      "main": [
+        [
+          {
+            "node": "partial output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download partially verified CSV": {
+      "main": [
+        [
+          {
+            "node": "partial output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No review output": {
+      "main": [
+        [
+          {
+            "node": "review output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download review CSV": {
+      "main": [
+        [
+          {
+            "node": "review output ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clean output ready": {
+      "main": [
+        [
+          {
+            "node": "Outputs finished",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "partial output ready": {
+      "main": [
+        [
+          {
+            "node": "Outputs finished",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "review output ready": {
+      "main": [
+        [
+          {
+            "node": "Outputs finished",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Outputs finished": {
+      "main": [
+        [
+          {
+            "node": "Prepare dataset done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare dataset done": {
+      "main": [
+        [
+          {
+            "node": "Ensure done store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure done store": {
+      "main": [
+        [
+          {
+            "node": "Mark dataset done",
             "type": "main",
             "index": 0
           }

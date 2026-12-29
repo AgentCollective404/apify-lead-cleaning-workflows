@@ -34,7 +34,7 @@ The recommended website check needs n8n. Do not treat the standalone Apify route
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node and in **Mark dataset done**. Never put the token in the workflow file.
-3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed.
+3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment. Leave `forceRecheck` false unless you intentionally want to check a dataset that was already processed. `processingTimeoutMinutes` defaults to 120.
 4. Open **Upsert leads in Google Sheets** and **Update deteriorated leads in Google Sheets**, and select your Google account on both. The sheet ID and tab come from **Configure workflow**. Create a tab named `Leads`. If the tab already has headers, include `dedupe_key`, `record_status`, `review_reason`, and `last_checked_at`.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
@@ -74,8 +74,9 @@ Protected:
 
 - Before any paid check, the manual path and the webhook path read the named Apify key-value store `agent-assurance-processed-datasets` for the dataset ID. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
 - The store is created on first use with the same Apify credential. The named store costs effectively nothing.
-- If the dataset is already marked `processing` or `done`, the run is skipped. That includes a webhook that arrives while a manual run is still checking the same dataset, and a webhook delivered twice.
-- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks, then marks it `done` after the checks.
+- If the dataset is already marked `done`, the run is skipped unless `forceRecheck` is `true`.
+- If the dataset is marked `processing`, the run is skipped until `processingTimeoutMinutes` has passed. The default is 120 minutes. After that, the stale marker can be claimed again. This covers a webhook that arrives while a manual run is still checking the same dataset, and a webhook delivered twice.
+- If the dataset is absent, the workflow writes a `processing` marker with a timestamp and source before the paid checks. It marks the dataset `done` only after the output branches succeed. A failed Sheets write does not mark the dataset done.
 - A manual scrape writes that marker as soon as Apify returns the new dataset ID, before the scrape finishes, so the later success webhook does not start the paid checks again.
 - Set `forceRecheck` to `true` in **Configure workflow** only when you intentionally want to check the same dataset again.
 - Google Sheets upserts clean and partially verified rows on `dedupe_key`, which is `placeId` when present. A saved row that later needs review is updated in place on the same key, including the current contact fields and statuses.
@@ -83,7 +84,7 @@ Protected:
 
 Not protected:
 
-- If the first accepted run fails after the processing marker is written, that same dataset will not retry automatically. Set `forceRecheck` to `true` to check it again.
+- If a run fails after the processing marker is written, the dataset stays reclaimable after `processingTimeoutMinutes`. Set `forceRecheck` to `true` to check it again immediately.
 - Standalone Apify integrations do not use this store. A repeated delivery can start another paid run.
 
 ## Input field mapping
@@ -172,4 +173,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed a live test on Dec 29, 2026 (service-account credential used for the test; OAuth2 in the template).
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. The Google Sheets write, reprocess, and deterioration update passed on commit `7228571` (service-account credential used for the test; OAuth2 in the template). The check-once store version is pending a live retest.

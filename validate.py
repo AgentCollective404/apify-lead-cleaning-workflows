@@ -146,6 +146,25 @@ def main() -> None:
             fail(f"{folder} must use the named processed dataset store")
         if "Mark dataset done" not in names or "Write processing marker" not in names or "Write scrape processing marker" not in names:
             fail(f"{folder} must claim a dataset before paid checks and mark it done after")
+        mark_done = next(node for node in workflow["nodes"] if node["name"] == "Mark dataset done")
+        if mark_done.get("type") != "n8n-nodes-base.httpRequest":
+            fail(f"{folder} Mark dataset done must be an HTTP Request node")
+        combine_targets = [
+            target.get("node")
+            for branch in ((workflow.get("connections") or {}).get("Combine results") or {}).get("main") or []
+            for target in branch or []
+        ]
+        if "Mark dataset done" in combine_targets:
+            fail(f"{folder} must not mark the dataset done before the outputs run")
+        if "Outputs finished" not in names:
+            fail(f"{folder} must wait for the output branches before marking the dataset done")
+        for node in workflow["nodes"]:
+            if node.get("type") != "n8n-nodes-base.code":
+                continue
+            code = str((node.get("parameters") or {}).get("jsCode") or "")
+            for banned in ("helpers.httpRequest", "httpRequestWithAuthentication", "require(", "fetch("):
+                if banned in code:
+                    fail(f"{folder} Code node {node['name']} must not use {banned}")
         configure_node = next(node for node in workflow["nodes"] if node["name"] == "Configure workflow")
         configure_names = {
             assignment.get("name")
@@ -153,6 +172,16 @@ def main() -> None:
         }
         if "forceRecheck" not in configure_names:
             fail(f"{folder} Configure workflow must include forceRecheck")
+        timeout_value = next(
+            (
+                assignment.get("value")
+                for assignment in configure_node["parameters"]["assignments"]["assignments"]
+                if assignment.get("name") == "processingTimeoutMinutes"
+            ),
+            None,
+        )
+        if timeout_value != 120:
+            fail(f"{folder} Configure workflow must default processingTimeoutMinutes to 120")
         capture = next(node for node in workflow["nodes"] if node["name"] == "Capture scraper run")
         capture_code = capture["parameters"]["jsCode"]
         if "claimDatasetId" not in capture_code or "defaultDatasetId" not in capture_code:
