@@ -1,0 +1,2049 @@
+{
+  "name": "Contact Details Scraper — contact validation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d1d2d64c-0e64-5d45-b29a-8096f3bc4f03",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Edit these settings before running. Running starts paid Apify Actors.\nconst config = {\n  \"scraperInput\": {\n    \"startUrls\": [\n      {\n        \"url\": \"https://REPLACE_WITH_WEBSITE\"\n      }\n    ],\n    \"proxyConfig\": {\n      \"useApifyProxy\": true\n    },\n    \"mergeContacts\": true,\n    \"maxDepth\": 2\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nreturn [{ json: { config } }];"
+      },
+      "id": "0151fa34-2aa0-59a9-9996-9e2ef1e62b8a",
+      "name": "Configure workflow",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agentcollective-04-contact-details-all-checks",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "943a5b98-8af6-53b3-beec-ad4e5ec88c1c",
+      "name": "Receive Apify completion",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WEBHOOK_CREDENTIAL_ID",
+          "name": "Workflow webhook secret"
+        }
+      },
+      "webhookId": "fb608dc2-0c2c-5a33-88eb-9f34935e7c6e"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// These settings apply only when Apify triggers this workflow.\nconst config = {\n  \"scraperInput\": {\n    \"startUrls\": [\n      {\n        \"url\": \"https://REPLACE_WITH_WEBSITE\"\n      }\n    ],\n    \"proxyConfig\": {\n      \"useApifyProxy\": true\n    },\n    \"mergeContacts\": true,\n    \"maxDepth\": 2\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nconst body = $input.first().json.body || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"9Sk4JJhEma9vBKqrg\") {\n  throw new Error('Expected a successful run notification from vdrmota/contact-info-scraper.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nreturn [{ json: { config } }];"
+      },
+      "id": "65f977d0-ee37-5005-8743-5bfe042fef14",
+      "name": "Read Apify completion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const config = $input.first().json.config;\nif (config.approvedToRunPaidChecks !== true) {\n  throw new Error('Review the settings and set approvedToRunPaidChecks to true to allow paid Apify runs.');\n}\nif (!Number.isInteger(config.maxRecords) || config.maxRecords < 1 || config.maxRecords > 5000) {\n  throw new Error('maxRecords must be a whole number from 1 to 5000.');\n}\nconst existing = String(config.existingDatasetId || '').trim();\nif (!existing && JSON.stringify(config.scraperInput).includes('REPLACE_WITH_')) {\n  throw new Error('Replace the placeholder search or page values in the settings.');\n}\nreturn [{ json: { seq: 1, config, skipScrape: Boolean(existing), sourceDatasetId: existing, results: {} } }];"
+      },
+      "id": "9637e43f-515a-5eb5-b793-1b31b0cbcf9b",
+      "name": "Initialize workflow",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a83aa0fc-20ab-517d-9252-58b92825a78b",
+              "leftValue": "={{ $json.skipScrape === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0f9f4254-2d36-5459-bae7-7bbef9a0dfed",
+      "name": "Use existing dataset",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/vdrmota~contact-info-scraper/runs?timeout=3600",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.config.scraperInput) }}"
+      },
+      "id": "b4309279-8e43-5e67-a048-b67b27d20cb0",
+      "name": "Start scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+      },
+      "id": "3b0a4eba-503b-5653-8bf0-173287c5b006",
+      "name": "Capture scraper run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "543d0fd7-c2d0-5f52-963b-007781c2707b",
+              "leftValue": "={{ $json.run.status === 'SUCCEEDED' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5db4e0f-770e-5865-83de-69e0cb141206",
+      "name": "scraper finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + encodeURIComponent($json.run.id) + '?waitForFinish=60' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "ca701146-2377-5371-955f-b9508b18ed48",
+      "name": "Check scraper run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        240
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Capture scraper run\", \"Read scraper status\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return the status of scraper.');\ns.polls += 1;\nif (['FAILED','ABORTED','TIMED-OUT'].includes(run.status)) {\n  throw new Error('scraper run ' + run.id + ' ended with status ' + run.status + '. No further checks were started.');\n}\nif (run.status !== 'SUCCEEDED' && !['READY','RUNNING','TIMING-OUT','ABORTING'].includes(run.status)) {\n  throw new Error('Unexpected run status: ' + run.status);\n}\nif (s.polls >= 240 && run.status !== 'SUCCEEDED') throw new Error('Stopped waiting for scraper run ' + run.id + '. Check it in Apify Console.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\nreturn [{ json: s }];"
+      },
+      "id": "3fa96e8c-4a8c-529e-8de8-7277c0d569c5",
+      "name": "Read scraper status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
+      },
+      "id": "a59c3cb7-5402-5136-9875-34400e0eb7d6",
+      "name": "Prepare source download",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + encodeURIComponent($json.reader.datasetId) + '/items?format=json&limit=1000&offset=' + $json.reader.offset }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "269330be-319d-5509-acfd-732f514da4d6",
+      "name": "Download source",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        240
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare source download\", \"Collect source\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst response = $input.first().json;\nlet page;\ntry {\n  page = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;\n} catch (e) {\n  throw new Error('Apify returned an unreadable dataset page.');\n}\nif (!Array.isArray(page)) throw new Error('Apify did not return a dataset array.');\ns.reader.items = s.reader.items.concat(page.filter(x => x && typeof x === 'object' && !Array.isArray(x)));\ns.reader.offset += page.length;\ns.reader.more = page.length === 1000;\nif (s.reader.offset > s.config.maxRecords && s.reader.source) {\n  throw new Error('The source dataset has more than ' + s.config.maxRecords + ' records. Validation has not started for this dataset. Split the dataset or raise maxRecords (up to 5000).');\n}\nreturn [{ json: s }];"
+      },
+      "id": "6e3ce5a3-1768-579c-9a64-3eb5710b087a",
+      "name": "Collect source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc05f36b-9c45-5cb5-bf52-02d91b2aa7ff",
+              "leftValue": "={{ $json.reader.more === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0498aab7-13af-5354-a8a6-060e5d37efa9",
+      "name": "More source?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Collect source\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\nconst M = {\"values\": {\"website\": [\"originalStartUrl\", \"domain\"], \"email\": [\"emails\"], \"phone\": [\"phones\"]}, \"meta\": {\"source_id\": [\"domain\"], \"name\": [\"domain\"], \"profile_url\": [\"originalStartUrl\"]}, \"display\": {}, \"checks\": [\"website\", \"email\", \"phone\"]};\n\nconst str = v => typeof v === 'string' ? v.trim() : '';\nconst list = v => (Array.isArray(v) ? v : [v]).map(str).filter(Boolean);\nconst first = (r, fields) => {\n  for (const f of fields) {\n    const v = list(r[f])[0];\n    if (v) return v;\n  }\n  return '';\n};\nconst values = (r, c) => {\n  const fields = M.values[c] || [];\n  if (c === 'email') {\n    return [...new Set(fields.flatMap(f => list(r[f])).map(v => v.replace(/^mailto:/i, '').trim().toLowerCase()).filter(Boolean))];\n  }\n  const v = first(r, fields);\n  return v ? [v] : [];\n};\nconst keyOf = (c, v) => c + ':' + v;\n\nconst options = {\"website\": {\"deduplicate\": true, \"extractContactSignals\": false}, \"email\": {\"enableSmtpCheck\": true, \"fixCommonTypos\": true, \"deduplicateBy\": \"email\", \"removeDuplicates\": true, \"removeInvalid\": false}, \"phone\": {\"defaultCountry\": \"US\", \"deduplicate\": true, \"keepInvalid\": true}};\ns.records = s.reader.items.map(r => {\n  const meta = {};\n  for (const [k, fs] of Object.entries(M.meta)) meta[k] = first(r, fs);\n  const contact = {};\n  for (const c of M.checks) contact[c] = values(r, c);\n  for (const [c, fs] of Object.entries(M.display)) contact[c] = list(first(r, fs));\n  return { meta, contact, closed: false };\n});\ns.jobs = {};\nfor (const c of M.checks) {\n  const unique = [...new Set(s.records.flatMap(r => r.contact[c]))];\n  s.jobs[c] = unique;\n  s.results[c] = {};\n}\ndelete s.reader;\nreturn [{ json: s }];"
+      },
+      "id": "b937fccc-5605-57e3-858e-f814b825e37f",
+      "name": "Map and filter contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "934e2131-3325-5adc-9918-b6f8199a1b7c",
+              "leftValue": "={{ $json.jobs.website.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d50b5948-9f7a-50fd-a9a4-2c651a369afa",
+      "name": "Any website values?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nconst options = {\"deduplicate\": true, \"extractContactSignals\": false};\n\ns.request = { ...options, \"websites\": s.jobs.website.map((v, i) => ({ [\"website\"]: v, workflowKey: String(i) })) };\nreturn [{ json: s }];"
+      },
+      "id": "ce06c1f0-c141-5f72-84d2-adb66daff4cd",
+      "name": "Prepare website check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/agentcollective~lead-website-status-checker/runs?timeout=3600",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}"
+      },
+      "id": "3f7baf40-6a7f-5e78-b445-8ddd55a7da77",
+      "name": "Start website check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        480
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare website check\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for website check.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+      },
+      "id": "ad4f469a-1ee8-5a85-81e4-5e40833f4cac",
+      "name": "Capture website check run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c123fbef-8da3-5445-b6a4-ed91f6e24e82",
+              "leftValue": "={{ $json.run.status === 'SUCCEEDED' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0953b9d4-ff27-563f-a1a7-67ef746fd386",
+      "name": "website check finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + encodeURIComponent($json.run.id) + '?waitForFinish=60' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6f3d517b-b58c-569b-bfa0-52056814a194",
+      "name": "Check website check run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        480
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Capture website check run\", \"Read website check status\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return the status of website check.');\ns.polls += 1;\nif (['FAILED','ABORTED','TIMED-OUT'].includes(run.status)) {\n  throw new Error('website check run ' + run.id + ' ended with status ' + run.status + '. No further checks were started.');\n}\nif (run.status !== 'SUCCEEDED' && !['READY','RUNNING','TIMING-OUT','ABORTING'].includes(run.status)) {\n  throw new Error('Unexpected run status: ' + run.status);\n}\nif (s.polls >= 240 && run.status !== 'SUCCEEDED') throw new Error('Stopped waiting for website check run ' + run.id + '. Check it in Apify Console.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\nreturn [{ json: s }];"
+      },
+      "id": "482c3d2f-2717-53bc-972c-48339001c23b",
+      "name": "Read website check status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.run.defaultDatasetId) throw new Error('The website check returned no dataset.');\ns.reader = { datasetId: s.run.defaultDatasetId, offset: 0, items: [], more: false, source: false };\ndelete s.run;\ndelete s.request;\nreturn [{ json: s }];"
+      },
+      "id": "d1d242a1-b2ed-5d07-aefd-99a1df206ea2",
+      "name": "Prepare website results download",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + encodeURIComponent($json.reader.datasetId) + '/items?format=json&limit=1000&offset=' + $json.reader.offset }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "b7a40827-b2b9-593e-89c5-1219e9c675b1",
+      "name": "Download website results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare website results download\", \"Collect website results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst response = $input.first().json;\nlet page;\ntry {\n  page = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;\n} catch (e) {\n  throw new Error('Apify returned an unreadable dataset page.');\n}\nif (!Array.isArray(page)) throw new Error('Apify did not return a dataset array.');\ns.reader.items = s.reader.items.concat(page.filter(x => x && typeof x === 'object' && !Array.isArray(x)));\ns.reader.offset += page.length;\ns.reader.more = page.length === 1000;\nif (s.reader.offset > s.config.maxRecords && s.reader.source) {\n  throw new Error('The source dataset has more than ' + s.config.maxRecords + ' records. Validation has not started for this dataset. Split the dataset or raise maxRecords (up to 5000).');\n}\nreturn [{ json: s }];"
+      },
+      "id": "ddc5bc79-48be-5317-b897-19e002b34220",
+      "name": "Collect website results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a231a8b1-5783-54b9-bbb2-2d9ca2eb2b34",
+              "leftValue": "={{ $json.reader.more === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fdb4161d-9959-538a-8edc-d95caf491d49",
+      "name": "More website results?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Collect website results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nfor (const r of s.reader.items) {\n  const id = r.originalData && r.originalData.workflowKey;\n  const value = s.jobs.website[Number(id)];\n  if (id === undefined || id === null || value === undefined) throw new Error('Could not match a website result to its source record.');\n  s.results.website[value] = { status: r.status || 'missing_result', action: r.action || 'review', normalized: r.normalizedUrl || '', reason: r.subStatus || r.reason || '' };\n}\ndelete s.reader;\nreturn [{ json: s }];"
+      },
+      "id": "b207ac6a-d5aa-5e73-992f-e1a2863d01bd",
+      "name": "Save website results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "41df4e46-71f2-5280-b4a7-ba1116b6d4ed",
+              "leftValue": "={{ $json.jobs.email.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "625eaa9e-1402-5cef-822b-de94ca764d91",
+      "name": "Any email values?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nconst options = {\"enableSmtpCheck\": true, \"fixCommonTypos\": true, \"deduplicateBy\": \"email\", \"removeDuplicates\": true, \"removeInvalid\": false};\n\ns.request = { ...options, \"leads\": s.jobs.email.map((v, i) => ({ [\"email\"]: v, workflowKey: String(i) })) };\nreturn [{ json: s }];"
+      },
+      "id": "05a96609-4437-5bd8-82a1-cc488726df68",
+      "name": "Prepare email check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/agentcollective~email-verifier-lead-cleaner/runs?timeout=3600",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}"
+      },
+      "id": "2a758faf-b4e6-5979-9800-1ae6f8898254",
+      "name": "Start email check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        720
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare email check\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for email check.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+      },
+      "id": "283957b5-3300-5600-9a33-99aa7469a1af",
+      "name": "Capture email check run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "67db1f00-4b05-5beb-9817-e6bdfa501f7d",
+              "leftValue": "={{ $json.run.status === 'SUCCEEDED' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5c9b9de-b30b-5726-85f7-b7df77eab439",
+      "name": "email check finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + encodeURIComponent($json.run.id) + '?waitForFinish=60' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "97779f97-e37a-589e-86b3-53512cc5974d",
+      "name": "Check email check run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        960
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Capture email check run\", \"Read email check status\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return the status of email check.');\ns.polls += 1;\nif (['FAILED','ABORTED','TIMED-OUT'].includes(run.status)) {\n  throw new Error('email check run ' + run.id + ' ended with status ' + run.status + '. No further checks were started.');\n}\nif (run.status !== 'SUCCEEDED' && !['READY','RUNNING','TIMING-OUT','ABORTING'].includes(run.status)) {\n  throw new Error('Unexpected run status: ' + run.status);\n}\nif (s.polls >= 240 && run.status !== 'SUCCEEDED') throw new Error('Stopped waiting for email check run ' + run.id + '. Check it in Apify Console.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\nreturn [{ json: s }];"
+      },
+      "id": "e21102e5-a916-5199-ad90-420ce8f08ecf",
+      "name": "Read email check status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.run.defaultDatasetId) throw new Error('The email check returned no dataset.');\ns.reader = { datasetId: s.run.defaultDatasetId, offset: 0, items: [], more: false, source: false };\ndelete s.run;\ndelete s.request;\nreturn [{ json: s }];"
+      },
+      "id": "4be049af-761b-57ea-8825-104229b1aa44",
+      "name": "Prepare email results download",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + encodeURIComponent($json.reader.datasetId) + '/items?format=json&limit=1000&offset=' + $json.reader.offset }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "b9867aa9-d8de-5bb7-8070-9159b76f7ce3",
+      "name": "Download email results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        960
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare email results download\", \"Collect email results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst response = $input.first().json;\nlet page;\ntry {\n  page = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;\n} catch (e) {\n  throw new Error('Apify returned an unreadable dataset page.');\n}\nif (!Array.isArray(page)) throw new Error('Apify did not return a dataset array.');\ns.reader.items = s.reader.items.concat(page.filter(x => x && typeof x === 'object' && !Array.isArray(x)));\ns.reader.offset += page.length;\ns.reader.more = page.length === 1000;\nif (s.reader.offset > s.config.maxRecords && s.reader.source) {\n  throw new Error('The source dataset has more than ' + s.config.maxRecords + ' records. Validation has not started for this dataset. Split the dataset or raise maxRecords (up to 5000).');\n}\nreturn [{ json: s }];"
+      },
+      "id": "257cbb3d-79af-5622-ba07-df43499ab1f1",
+      "name": "Collect email results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8423e015-f942-510a-8fac-2295cc4734db",
+              "leftValue": "={{ $json.reader.more === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26e97162-406f-55a2-a6c7-d9a70a660a8c",
+      "name": "More email results?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Collect email results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nfor (const r of s.reader.items) {\n  const id = r.originalData && r.originalData.workflowKey;\n  const value = s.jobs.email[Number(id)];\n  if (id === undefined || id === null || value === undefined) throw new Error('Could not match a email result to its source record.');\n  s.results.email[value] = { status: r.status || 'missing_result', action: r.recommendation || 'Review', reason: r.subStatus || '', suggestion: r.suggestedFix || '' };\n}\ndelete s.reader;\nreturn [{ json: s }];"
+      },
+      "id": "65966140-e26f-5c43-8e90-ffbf38c2bf25",
+      "name": "Save email results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3acbf29-f0a2-5185-9b9d-11695806f6bd",
+              "leftValue": "={{ $json.jobs.phone.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "96ce007a-08f7-5190-b1cb-4dabdf9a0bd2",
+      "name": "Any phone values?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nconst options = {\"defaultCountry\": \"US\", \"deduplicate\": true, \"keepInvalid\": true};\noptions.defaultCountry = s.config.defaultCountry;\ns.request = { ...options, \"phones\": s.jobs.phone.map((v, i) => ({ [\"phone\"]: v, workflowKey: String(i) })) };\nreturn [{ json: s }];"
+      },
+      "id": "ec04f58e-2a33-55c0-86c1-23bfb5f28e5a",
+      "name": "Prepare phone check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/agentcollective~bulk-phone-number-validator/runs?timeout=3600",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}"
+      },
+      "id": "a81369c9-168e-555a-af98-a1d3509fc5d8",
+      "name": "Start phone check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        1200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare phone check\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for phone check.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+      },
+      "id": "9c56f834-2152-5124-abda-6613bf5c66d4",
+      "name": "Capture phone check run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5db594dc-b499-5491-b59d-3ef6f4a30207",
+              "leftValue": "={{ $json.run.status === 'SUCCEEDED' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0565f9e-bdf7-50c5-92b4-6724b13a16de",
+      "name": "phone check finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/actor-runs/' + encodeURIComponent($json.run.id) + '?waitForFinish=60' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2870a01d-5593-57ad-9cba-e7534a3ac3b3",
+      "name": "Check phone check run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        1200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Capture phone check run\", \"Read phone check status\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return the status of phone check.');\ns.polls += 1;\nif (['FAILED','ABORTED','TIMED-OUT'].includes(run.status)) {\n  throw new Error('phone check run ' + run.id + ' ended with status ' + run.status + '. No further checks were started.');\n}\nif (run.status !== 'SUCCEEDED' && !['READY','RUNNING','TIMING-OUT','ABORTING'].includes(run.status)) {\n  throw new Error('Unexpected run status: ' + run.status);\n}\nif (s.polls >= 240 && run.status !== 'SUCCEEDED') throw new Error('Stopped waiting for phone check run ' + run.id + '. Check it in Apify Console.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\nreturn [{ json: s }];"
+      },
+      "id": "6c7c0fef-989d-5b52-8709-73050852d6de",
+      "name": "Read phone check status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.run.defaultDatasetId) throw new Error('The phone check returned no dataset.');\ns.reader = { datasetId: s.run.defaultDatasetId, offset: 0, items: [], more: false, source: false };\ndelete s.run;\ndelete s.request;\nreturn [{ json: s }];"
+      },
+      "id": "7bd5fc08-06c2-50d0-8b15-8ad20354d055",
+      "name": "Prepare phone results download",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + encodeURIComponent($json.reader.datasetId) + '/items?format=json&limit=1000&offset=' + $json.reader.offset }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "6808bfe3-105d-596d-8af7-dd756597c992",
+      "name": "Download phone results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        1440
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify API token"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Prepare phone results download\", \"Collect phone results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst response = $input.first().json;\nlet page;\ntry {\n  page = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;\n} catch (e) {\n  throw new Error('Apify returned an unreadable dataset page.');\n}\nif (!Array.isArray(page)) throw new Error('Apify did not return a dataset array.');\ns.reader.items = s.reader.items.concat(page.filter(x => x && typeof x === 'object' && !Array.isArray(x)));\ns.reader.offset += page.length;\ns.reader.more = page.length === 1000;\nif (s.reader.offset > s.config.maxRecords && s.reader.source) {\n  throw new Error('The source dataset has more than ' + s.config.maxRecords + ' records. Validation has not started for this dataset. Split the dataset or raise maxRecords (up to 5000).');\n}\nreturn [{ json: s }];"
+      },
+      "id": "befb81f3-c098-5e26-8b27-caa81075e437",
+      "name": "Collect phone results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3d5680ba-d175-5f4c-b20d-49e96ec20a95",
+              "leftValue": "={{ $json.reader.more === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2dfa76c-11ce-51ee-b008-2507d3370980",
+      "name": "More phone results?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const previous = [\"Collect phone results\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nfor (const r of s.reader.items) {\n  const id = r.workflowKey;\n  const value = s.jobs.phone[Number(id)];\n  if (id === undefined || id === null || value === undefined) throw new Error('Could not match a phone result to its source record.');\n  s.results.phone[value] = { status: r.status || 'missing_result', action: r.action || 'review', normalized: r.normalized_e164 || '', reason: r.reason || '' };\n}\ndelete s.reader;\nreturn [{ json: s }];"
+      },
+      "id": "35baa546-a3d9-5e1f-a3bb-8b95aeef229b",
+      "name": "Save phone results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json;\nconst M = {\"values\": {\"website\": [\"originalStartUrl\", \"domain\"], \"email\": [\"emails\"], \"phone\": [\"phones\"]}, \"meta\": {\"source_id\": [\"domain\"], \"name\": [\"domain\"], \"profile_url\": [\"originalStartUrl\"]}, \"display\": {}, \"checks\": [\"website\", \"email\", \"phone\"]};\nconst checks = M.checks;\nconst missing = { status: 'missing_result', action: 'review', reason: 'No validation result returned' };\nconst rows = [];\nconst seenEmails = new Set();\nfor (const r of s.records) {\n  const row = { ...r.meta };\n  if (checks.length === 1 && checks[0] === 'email') {\n    row.name = [row.first_name || '', row.last_name || ''].filter(Boolean).join(' ');\n  }\n  const review = { ...row };\n  const reasons = [];\n  let useful = false;\n  for (const c of ['email','phone','website']) {\n    const vals = r.contact[c] || [];\n    if (!checks.includes(c)) {\n      if (Object.prototype.hasOwnProperty.call(M.display, c)) {\n        row[c] = review[c] = vals.join('; ');\n        row[c + '_status'] = review[c + '_status'] = vals.length ? 'not_checked' : 'not_provided';\n      }\n      continue;\n    }\n    const results = vals.map(v => ({ value: v, ...(s.results[c][v] || missing) }));\n    const isGood = x => c === 'email' ? x.action === 'Send' : x.action === 'keep';\n    const good = results.filter(isGood);\n    const display = x => c === 'email' ? x.value : (x.normalized || x.value);\n    row[c] = c === 'email' ? good.map(display).join('; ') : (good.length ? display(good[0]) : '');\n    review[c] = vals.join('; ');\n    const status = results.length\n      ? results.map(x => c === 'email' && results.length > 1 ? x.value + ': ' + x.status : x.status).join('; ')\n      : 'not_provided';\n    row[c + '_status'] = review[c + '_status'] = status;\n    if (c === 'email') {\n      row.email_suggestion = review.email_suggestion = results.map(x => x.suggestion).filter(Boolean).join('; ');\n    }\n    if (!vals.length) reasons.push(c + ': not provided');\n    for (const x of results) {\n      if (!isGood(x)) reasons.push(c + ': ' + x.value + ' (' + x.status + (x.reason ? ', ' + x.reason : '') + ')');\n    }\n    if (good.length && (c !== 'website' || M.linkedin)) useful = true;\n  }\n  if (r.closed) reasons.push('Business permanently closed');\n  let clean = useful && !r.closed;\n  if (checks.length === 1 && checks[0] === 'email' && clean) {\n    if (seenEmails.has(row.email)) { clean = false; reasons.push('email: duplicate'); }\n    else seenEmails.add(row.email);\n  }\n  const selected = clean ? row : review;\n  selected.record_status = clean ? 'clean' : 'review';\n  selected.review_reason = reasons.join('; ');\n  selected.source_dataset = s.sourceDatasetId;\n  rows.push(selected);\n}\nreturn rows.map(json => ({ json }));"
+      },
+      "id": "f5a8a557-0558-58bf-bb10-12a16c3a3936",
+      "name": "Combine results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a03d34a3-af11-598e-8082-1ebbd9db953b",
+              "leftValue": "={{ $json.record_status === 'clean' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a240dac7-8c1a-587a-8c25-048bd196c280",
+      "name": "Ready to use",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(item => {\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  return { json: out };\n});"
+      },
+      "id": "ea2f987c-76cb-51a4-b911-3e37824dd1a4",
+      "name": "Prepare clean CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "04-contact-details-all-checks-clean.csv",
+          "delimiter": ",",
+          "headerRow": true
+        }
+      },
+      "id": "6ce0463c-164c-5077-b56a-ff0cae4a1ac3",
+      "name": "Download clean CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(item => {\n  const out = {};\n  for (const [k, v] of Object.entries(item.json)) {\n    let value = v == null ? '' : String(v);\n    // Prevent spreadsheet applications from treating scraped text as formulas.\n    if (/^[\\s]*[=+\\-@]/.test(value) || /^[\\t\\r\\n]/.test(value)) {\n      if (!/^\\+[1-9][0-9]{6,14}$/.test(value)) value = \"'\" + value;\n    }\n    out[k] = value;\n  }\n  return { json: out };\n});"
+      },
+      "id": "831cfa1e-5c6a-51ec-981c-c70756013c1f",
+      "name": "Prepare review CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "04-contact-details-all-checks-review.csv",
+          "delimiter": ",",
+          "headerRow": true
+        }
+      },
+      "id": "b172d70b-8575-5f7e-b41f-42e930172ef5",
+      "name": "Download review CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Edit 'Configure workflow' before running. All workflows are imported inactive.\nApify HTTP Request nodes need a Header Auth credential: Name = Authorization, Value = Bearer <your Apify API token>.\nWebhook trigger is optional; it needs its own Header Auth secret.\nStarting the workflow runs paid Apify Actors.",
+        "height": 260,
+        "width": 520
+      },
+      "id": "05ce2d14-6060-5de4-9e93-80e610398118",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -300
+      ]
+    }
+  ],
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Configure workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Apify completion": {
+      "main": [
+        [
+          {
+            "node": "Read Apify completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure workflow": {
+      "main": [
+        [
+          {
+            "node": "Initialize workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Apify completion": {
+      "main": [
+        [
+          {
+            "node": "Initialize workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize workflow": {
+      "main": [
+        [
+          {
+            "node": "Use existing dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use existing dataset": {
+      "main": [
+        [
+          {
+            "node": "Prepare source download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Start scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start scraper": {
+      "main": [
+        [
+          {
+            "node": "Capture scraper run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture scraper run": {
+      "main": [
+        [
+          {
+            "node": "scraper finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "scraper finished?": {
+      "main": [
+        [
+          {
+            "node": "Prepare source download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check scraper run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check scraper run": {
+      "main": [
+        [
+          {
+            "node": "Read scraper status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read scraper status": {
+      "main": [
+        [
+          {
+            "node": "scraper finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare source download": {
+      "main": [
+        [
+          {
+            "node": "Download source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download source": {
+      "main": [
+        [
+          {
+            "node": "Collect source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect source": {
+      "main": [
+        [
+          {
+            "node": "More source?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More source?": {
+      "main": [
+        [
+          {
+            "node": "Download source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Map and filter contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map and filter contacts": {
+      "main": [
+        [
+          {
+            "node": "Any website values?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any website values?": {
+      "main": [
+        [
+          {
+            "node": "Prepare website check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Any email values?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare website check": {
+      "main": [
+        [
+          {
+            "node": "Start website check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start website check": {
+      "main": [
+        [
+          {
+            "node": "Capture website check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture website check run": {
+      "main": [
+        [
+          {
+            "node": "website check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "website check finished?": {
+      "main": [
+        [
+          {
+            "node": "Prepare website results download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check website check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check website check run": {
+      "main": [
+        [
+          {
+            "node": "Read website check status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read website check status": {
+      "main": [
+        [
+          {
+            "node": "website check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare website results download": {
+      "main": [
+        [
+          {
+            "node": "Download website results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download website results": {
+      "main": [
+        [
+          {
+            "node": "Collect website results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect website results": {
+      "main": [
+        [
+          {
+            "node": "More website results?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More website results?": {
+      "main": [
+        [
+          {
+            "node": "Download website results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save website results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save website results": {
+      "main": [
+        [
+          {
+            "node": "Any email values?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any email values?": {
+      "main": [
+        [
+          {
+            "node": "Prepare email check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Any phone values?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare email check": {
+      "main": [
+        [
+          {
+            "node": "Start email check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start email check": {
+      "main": [
+        [
+          {
+            "node": "Capture email check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture email check run": {
+      "main": [
+        [
+          {
+            "node": "email check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "email check finished?": {
+      "main": [
+        [
+          {
+            "node": "Prepare email results download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check email check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check email check run": {
+      "main": [
+        [
+          {
+            "node": "Read email check status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read email check status": {
+      "main": [
+        [
+          {
+            "node": "email check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare email results download": {
+      "main": [
+        [
+          {
+            "node": "Download email results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download email results": {
+      "main": [
+        [
+          {
+            "node": "Collect email results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect email results": {
+      "main": [
+        [
+          {
+            "node": "More email results?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More email results?": {
+      "main": [
+        [
+          {
+            "node": "Download email results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save email results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save email results": {
+      "main": [
+        [
+          {
+            "node": "Any phone values?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any phone values?": {
+      "main": [
+        [
+          {
+            "node": "Prepare phone check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Combine results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare phone check": {
+      "main": [
+        [
+          {
+            "node": "Start phone check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start phone check": {
+      "main": [
+        [
+          {
+            "node": "Capture phone check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture phone check run": {
+      "main": [
+        [
+          {
+            "node": "phone check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "phone check finished?": {
+      "main": [
+        [
+          {
+            "node": "Prepare phone results download",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check phone check run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check phone check run": {
+      "main": [
+        [
+          {
+            "node": "Read phone check status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read phone check status": {
+      "main": [
+        [
+          {
+            "node": "phone check finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare phone results download": {
+      "main": [
+        [
+          {
+            "node": "Download phone results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download phone results": {
+      "main": [
+        [
+          {
+            "node": "Collect phone results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect phone results": {
+      "main": [
+        [
+          {
+            "node": "More phone results?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More phone results?": {
+      "main": [
+        [
+          {
+            "node": "Download phone results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save phone results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save phone results": {
+      "main": [
+        [
+          {
+            "node": "Combine results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine results": {
+      "main": [
+        [
+          {
+            "node": "Ready to use",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to use": {
+      "main": [
+        [
+          {
+            "node": "Prepare clean CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare review CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare clean CSV": {
+      "main": [
+        [
+          {
+            "node": "Download clean CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare review CSV": {
+      "main": [
+        [
+          {
+            "node": "Download review CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

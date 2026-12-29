@@ -1,0 +1,195 @@
+{
+  "description": "Reference configuration only. Apify Console does not import this bundle. Follow README.md. Every webhook below is disabled.",
+  "sourceActor": "compass/crawler-google-places",
+  "sourceActorId": "nwua9Gu5YrADL7ZDj",
+  "recommendedRoute": "Apify success webhook to the included n8n workflow, which filters and explicitly maps contact fields.",
+  "safeApifyToN8n": {
+    "method": "POST",
+    "endpoint": "https://api.apify.com/v2/webhooks",
+    "body": {
+      "isEnabled": false,
+      "description": "Google Maps Scraper to filtered n8n validation",
+      "eventTypes": [
+        "ACTOR.RUN.SUCCEEDED"
+      ],
+      "condition": {
+        "actorId": "nwua9Gu5YrADL7ZDj"
+      },
+      "requestUrl": "https://REPLACE_WITH_N8N_HOST/webhook/agentcollective-01-google-maps-to-google-sheets",
+      "shouldInterpolateStrings": true,
+      "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"eventType\":\"{{eventType}}\",\"sourceActorId\":\"nwua9Gu5YrADL7ZDj\"}",
+      "headersTemplate": "{\"X-Workflow-Secret\":\"REPLACE_WITH_SECRET_WHEN_CONFIGURING\"}"
+    },
+    "notes": "Use a separate shared secret for this n8n webhook, not your Apify API token. Enter it only in Apify when configuring the webhook. This route does not rerun the scraper."
+  },
+  "directActorIntegrations": [
+    {
+      "check": "website",
+      "targetActor": "agentcollective/lead-website-status-checker",
+      "recommended": false,
+      "warning": "Do not send the raw Google Maps dataset directly to the website checker. If website is missing, it falls back to url, which is the Google Maps listing. Use safeApifyToN8n instead.",
+      "consoleSetup": {
+        "sourceActor": "compass/crawler-google-places",
+        "startWhen": "Run succeeded",
+        "actorInput": {
+          "datasetId": "{{resource.defaultDatasetId}}",
+          "deduplicate": true,
+          "extractContactSignals": false
+        }
+      },
+      "webhookRequest": {
+        "method": "POST",
+        "endpoint": "https://api.apify.com/v2/webhooks",
+        "body": {
+          "isEnabled": false,
+          "description": "Google Maps Scraper to website check",
+          "eventTypes": [
+            "ACTOR.RUN.SUCCEEDED"
+          ],
+          "condition": {
+            "actorId": "nwua9Gu5YrADL7ZDj"
+          },
+          "requestUrl": "https://api.apify.com/v2/actors/Y7M5dDMi39xDT5sJ0/runs",
+          "shouldInterpolateStrings": true,
+          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"deduplicate\":true,\"extractContactSignals\":false}"
+        }
+      }
+    },
+    {
+      "check": "email",
+      "targetActor": "agentcollective/email-verifier-lead-cleaner",
+      "recommended": true,
+      "warning": null,
+      "consoleSetup": {
+        "sourceActor": "compass/crawler-google-places",
+        "startWhen": "Run succeeded",
+        "actorInput": {
+          "datasetId": "{{resource.defaultDatasetId}}",
+          "enableSmtpCheck": true,
+          "fixCommonTypos": true,
+          "deduplicateBy": "email",
+          "removeDuplicates": true,
+          "removeInvalid": false
+        }
+      },
+      "webhookRequest": {
+        "method": "POST",
+        "endpoint": "https://api.apify.com/v2/webhooks",
+        "body": {
+          "isEnabled": false,
+          "description": "Google Maps Scraper to email check",
+          "eventTypes": [
+            "ACTOR.RUN.SUCCEEDED"
+          ],
+          "condition": {
+            "actorId": "nwua9Gu5YrADL7ZDj"
+          },
+          "requestUrl": "https://api.apify.com/v2/actors/IJzYBYJDlRdS3lson/runs",
+          "shouldInterpolateStrings": true,
+          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"enableSmtpCheck\":true,\"fixCommonTypos\":true,\"deduplicateBy\":\"email\",\"removeDuplicates\":true,\"removeInvalid\":false}"
+        }
+      }
+    },
+    {
+      "check": "phone",
+      "targetActor": "agentcollective/bulk-phone-number-validator",
+      "recommended": true,
+      "warning": null,
+      "consoleSetup": {
+        "sourceActor": "compass/crawler-google-places",
+        "startWhen": "Run succeeded",
+        "actorInput": {
+          "datasetId": "{{resource.defaultDatasetId}}",
+          "defaultCountry": "US",
+          "deduplicate": true,
+          "keepInvalid": true
+        }
+      },
+      "webhookRequest": {
+        "method": "POST",
+        "endpoint": "https://api.apify.com/v2/webhooks",
+        "body": {
+          "isEnabled": false,
+          "description": "Google Maps Scraper to phone check",
+          "eventTypes": [
+            "ACTOR.RUN.SUCCEEDED"
+          ],
+          "condition": {
+            "actorId": "nwua9Gu5YrADL7ZDj"
+          },
+          "requestUrl": "https://api.apify.com/v2/actors/JYFNvynXZBM3ynmGo/runs",
+          "shouldInterpolateStrings": true,
+          "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"defaultCountry\":\"US\",\"deduplicate\":true,\"keepInvalid\":true}"
+        }
+      }
+    }
+  ],
+  "fieldMapping": [
+    {
+      "check": "website",
+      "sourceFields": [
+        "website"
+      ],
+      "n8nActorInput": "websites",
+      "recordFieldPassedToActor": "website",
+      "rule": "Use this field only."
+    },
+    {
+      "check": "email",
+      "sourceFields": [
+        "emails"
+      ],
+      "n8nActorInput": "leads",
+      "recordFieldPassedToActor": "email",
+      "rule": "Check all listed addresses."
+    },
+    {
+      "check": "phone",
+      "sourceFields": [
+        "phoneUnformatted",
+        "phone",
+        "phones"
+      ],
+      "n8nActorInput": "phones",
+      "recordFieldPassedToActor": "phone",
+      "rule": "Use the first non-empty value in this order; check one value per record."
+    }
+  ],
+  "displayMapping": {
+    "source_id": [
+      "placeId"
+    ],
+    "name": [
+      "title"
+    ],
+    "profile_url": [
+      "url"
+    ],
+    "address": [
+      "address"
+    ],
+    "city": [
+      "city"
+    ],
+    "country": [
+      "countryCode"
+    ]
+  },
+  "directMappingNotes": [
+    "Create each integration independently on the original scraper. Do not chain one validation Actor into the next.",
+    "A direct integration cannot filter individual records or rename fields. Missing contact details may still be charged.",
+    "Direct integrations produce separate datasets. The n8n workflow combines them into one output.",
+    "Apify Console adds a payload object to Actor integration input. Local validation tools accept that extra object when datasetId is present.",
+    "Testing an integration in Apify starts a real run and can incur charges."
+  ],
+  "verifiedWebExtract": {
+    "actor": "agentcollective/verified-web-extract",
+    "included": false,
+    "note": "Not included in this workflow. Accepts only url or urls, up to 50 per run; no datasetId. Costs $0.85 per 1,000 basic pages or $3.00 per 1,000 verified pages."
+  },
+  "documentation": [
+    "https://docs.apify.com/integrations/actors",
+    "https://docs.apify.com/integrations/actors/integrating-actors-via-api",
+    "https://docs.apify.com/integrations/webhooks/actions"
+  ]
+}

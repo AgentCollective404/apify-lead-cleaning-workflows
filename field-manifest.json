@@ -1,0 +1,624 @@
+{
+  "01-google-maps-to-google-sheets": {
+    "sourceActor": "compass/crawler-google-places",
+    "sourceInputFields": [
+      "searchStringsArray",
+      "locationQuery",
+      "maxCrawledPlacesPerSearch",
+      "language",
+      "categoryFilterWords",
+      "searchMatching",
+      "placeMinimumStars",
+      "website",
+      "skipClosedPlaces",
+      "scrapePlaceDetailPage",
+      "scrapeTableReservationProvider",
+      "scrapeOrderOnline",
+      "includeWebResults",
+      "scrapeDirectories",
+      "maxQuestions",
+      "scrapeContacts",
+      "scrapeSocialMediaProfiles",
+      "maximumLeadsEnrichmentRecords",
+      "leadsEnrichmentDepartments",
+      "verifyLeadsEnrichmentEmails",
+      "maxReviews",
+      "reviewsStartDate",
+      "reviewsSort",
+      "reviewsFilterString",
+      "reviewsOrigin",
+      "scrapeReviewsPersonalData",
+      "maxImages",
+      "scrapeImageAuthors",
+      "enableCompetitorAnalysis",
+      "maxCompetitorsToAnalyze",
+      "countryCode",
+      "city",
+      "state",
+      "county",
+      "postalCode",
+      "customGeolocation",
+      "startUrls",
+      "placeIds",
+      "allPlacesNoSearchAction"
+    ],
+    "sourceOutputFields": [
+      "address",
+      "city",
+      "countryCode",
+      "emails",
+      "phone",
+      "phoneUnformatted",
+      "phones",
+      "placeId",
+      "title",
+      "url",
+      "website"
+    ],
+    "sourceEvidence": {
+      "title": "dataset schema",
+      "placeId": "dataset schema",
+      "address": "dataset schema",
+      "url": "dataset schema",
+      "city": "dataset schema",
+      "countryCode": "dataset schema",
+      "emails": "dataset schema",
+      "phones": "dataset schema",
+      "phone": "dataset schema",
+      "phoneUnformatted": "dataset schema",
+      "website": "dataset schema"
+    },
+    "toolInputs": {
+      "agentcollective/email-verifier-lead-cleaner": {
+        "leads": {
+          "type": "array"
+        },
+        "emails": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicateBy": {
+          "type": "string",
+          "enum": [
+            "email",
+            "email_and_domain_name",
+            "none"
+          ]
+        },
+        "enableSmtpCheck": {
+          "type": "boolean"
+        },
+        "fixCommonTypos": {
+          "type": "boolean"
+        },
+        "removeInvalid": {
+          "type": "boolean"
+        },
+        "removeDuplicates": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        }
+      },
+      "agentcollective/bulk-phone-number-validator": {
+        "phones": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "defaultCountry": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "keepInvalid": {
+          "type": "boolean"
+        }
+      },
+      "agentcollective/lead-website-status-checker": {
+        "websites": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "extractContactSignals": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "02-facebook-pages-contact-checks": {
+    "sourceActor": "apify/facebook-pages-scraper",
+    "sourceInputFields": [
+      "startUrls"
+    ],
+    "sourceOutputFields": [
+      "address",
+      "email",
+      "facebookUrl",
+      "pageId",
+      "phone",
+      "title",
+      "website",
+      "websites"
+    ],
+    "sourceEvidence": {
+      "facebookUrl": "dataset schema",
+      "pageId": "dataset schema",
+      "title": "dataset schema",
+      "email": "dataset schema",
+      "phone": "dataset schema",
+      "address": "dataset schema",
+      "website": "dataset schema",
+      "websites": "dataset schema"
+    },
+    "toolInputs": {
+      "agentcollective/email-verifier-lead-cleaner": {
+        "leads": {
+          "type": "array"
+        },
+        "emails": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicateBy": {
+          "type": "string",
+          "enum": [
+            "email",
+            "email_and_domain_name",
+            "none"
+          ]
+        },
+        "enableSmtpCheck": {
+          "type": "boolean"
+        },
+        "fixCommonTypos": {
+          "type": "boolean"
+        },
+        "removeInvalid": {
+          "type": "boolean"
+        },
+        "removeDuplicates": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        }
+      },
+      "agentcollective/bulk-phone-number-validator": {
+        "phones": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "defaultCountry": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "keepInvalid": {
+          "type": "boolean"
+        }
+      },
+      "agentcollective/lead-website-status-checker": {
+        "websites": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "extractContactSignals": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "03-leads-email-verification-csv": {
+    "sourceActor": "peakydev/leads-scraper-ppe",
+    "sourceInputFields": [
+      "countOnly",
+      "totalResults",
+      "startPage",
+      "companyMode",
+      "firstName",
+      "lastName",
+      "personTitle",
+      "excludeTitle",
+      "seniority",
+      "excludeSeniority",
+      "department",
+      "excludeDepartment",
+      "companyEmployeeSize",
+      "personCountry",
+      "personState",
+      "excludePersonCountry",
+      "excludePersonState",
+      "companyCountry",
+      "excludeCompanyCountry",
+      "companyState",
+      "excludeCompanyState",
+      "companyCity",
+      "excludeCompanyCity",
+      "companyZip",
+      "excludeCompanyZip",
+      "industry",
+      "excludeIndustry",
+      "webKeywords",
+      "excludeWebKeywords",
+      "sicCodes",
+      "excludeSicCodes",
+      "revenue",
+      "emailStatus",
+      "companyDomain",
+      "maxPerCompany"
+    ],
+    "sourceOutputFields": [
+      "city",
+      "country",
+      "email",
+      "firstName",
+      "lastName",
+      "linkedinUrl",
+      "organizationName",
+      "organizationWebsite",
+      "phone",
+      "title"
+    ],
+    "sourceEvidence": {
+      "firstName": "dataset view",
+      "lastName": "dataset view",
+      "email": "dataset view",
+      "phone": "dataset view",
+      "title": "dataset view",
+      "linkedinUrl": "dataset view",
+      "city": "dataset view",
+      "country": "dataset view",
+      "organizationName": "dataset view",
+      "organizationWebsite": "dataset view"
+    },
+    "toolInputs": {
+      "agentcollective/email-verifier-lead-cleaner": {
+        "leads": {
+          "type": "array"
+        },
+        "emails": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicateBy": {
+          "type": "string",
+          "enum": [
+            "email",
+            "email_and_domain_name",
+            "none"
+          ]
+        },
+        "enableSmtpCheck": {
+          "type": "boolean"
+        },
+        "fixCommonTypos": {
+          "type": "boolean"
+        },
+        "removeInvalid": {
+          "type": "boolean"
+        },
+        "removeDuplicates": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        }
+      },
+      "agentcollective/bulk-phone-number-validator": {
+        "phones": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "defaultCountry": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "keepInvalid": {
+          "type": "boolean"
+        }
+      },
+      "agentcollective/lead-website-status-checker": {
+        "websites": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "extractContactSignals": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "04-contact-details-all-checks": {
+    "sourceActor": "vdrmota/contact-info-scraper",
+    "sourceInputFields": [
+      "startUrls",
+      "maxRequestsPerStartUrl",
+      "mergeContacts",
+      "maxDepth",
+      "maxRequests",
+      "sameDomain",
+      "considerChildFrames",
+      "maximumLeadsEnrichmentRecords",
+      "leadsEnrichmentDepartments",
+      "verifyLeadsEnrichmentEmails",
+      "scrapeSocialMediaProfiles",
+      "useBrowser",
+      "waitUntil",
+      "proxyConfig"
+    ],
+    "sourceOutputFields": [
+      "domain",
+      "emails",
+      "originalStartUrl",
+      "phones"
+    ],
+    "sourceEvidence": {
+      "domain": "dataset view",
+      "emails": "dataset view",
+      "phones": "dataset view",
+      "originalStartUrl": "dataset view"
+    },
+    "toolInputs": {
+      "agentcollective/email-verifier-lead-cleaner": {
+        "leads": {
+          "type": "array"
+        },
+        "emails": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicateBy": {
+          "type": "string",
+          "enum": [
+            "email",
+            "email_and_domain_name",
+            "none"
+          ]
+        },
+        "enableSmtpCheck": {
+          "type": "boolean"
+        },
+        "fixCommonTypos": {
+          "type": "boolean"
+        },
+        "removeInvalid": {
+          "type": "boolean"
+        },
+        "removeDuplicates": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        }
+      },
+      "agentcollective/bulk-phone-number-validator": {
+        "phones": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "defaultCountry": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "keepInvalid": {
+          "type": "boolean"
+        }
+      },
+      "agentcollective/lead-website-status-checker": {
+        "websites": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "extractContactSignals": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "05-linkedin-companies-phone-website": {
+    "sourceActor": "harvestapi/linkedin-company",
+    "sourceInputFields": [
+      "companies",
+      "searches"
+    ],
+    "sourceOutputFields": [
+      "id",
+      "linkedinUrl",
+      "name",
+      "phone",
+      "website"
+    ],
+    "sourceEvidence": {
+      "id": "saved README output example",
+      "linkedinUrl": "saved README output example",
+      "name": "saved README output example",
+      "phone": "saved README output example",
+      "website": "saved README output example"
+    },
+    "toolInputs": {
+      "agentcollective/email-verifier-lead-cleaner": {
+        "leads": {
+          "type": "array"
+        },
+        "emails": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicateBy": {
+          "type": "string",
+          "enum": [
+            "email",
+            "email_and_domain_name",
+            "none"
+          ]
+        },
+        "enableSmtpCheck": {
+          "type": "boolean"
+        },
+        "fixCommonTypos": {
+          "type": "boolean"
+        },
+        "removeInvalid": {
+          "type": "boolean"
+        },
+        "removeDuplicates": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        }
+      },
+      "agentcollective/bulk-phone-number-validator": {
+        "phones": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "defaultCountry": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "keepInvalid": {
+          "type": "boolean"
+        }
+      },
+      "agentcollective/lead-website-status-checker": {
+        "websites": {
+          "type": "array"
+        },
+        "rawText": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "deduplicate": {
+          "type": "boolean"
+        },
+        "concurrency": {
+          "type": "integer"
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "extractContactSignals": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
