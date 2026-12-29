@@ -4,6 +4,8 @@ Get sales leads, verify their email addresses, and export unique leads recommend
 
 Source: [peakydev/leads-scraper-ppe](https://apify.com/peakydev/leads-scraper-ppe).
 
+Validation Actor: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner).
+
 ## Files
 
 - `n8n-workflow.json`: import into n8n. Uses built-in HTTP Request and Code nodes; no extra Apify node is needed.
@@ -40,7 +42,7 @@ Other copied fields:
 - `phone` ← `phone`
 - `website` ← `organizationWebsite`
 
-Output columns: `name`, `first_name`, `last_name`, `company`, `job_title`, `profile_url`, `city`, `country`, `name`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`.
+Output columns: `name`, `first_name`, `last_name`, `company`, `job_title`, `profile_url`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`.
 
 The workflow sends each distinct value once and attaches the result to every matching original record. Missing values are skipped.
 
@@ -98,6 +100,6 @@ Verified Web Extract is not run by this template. If added separately, it accept
 - Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
 - The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
 - Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
-- Rerunning creates new output, and Google Sheets appends rows. Apify can deliver a webhook more than once.
+- Rerunning creates new CSV files. Apify can deliver a webhook more than once.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 - Checked offline with sample data. Not imported into a live n8n instance or executed on Apify.

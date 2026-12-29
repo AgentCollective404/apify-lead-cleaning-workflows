@@ -4,6 +4,8 @@ Find local businesses on Google Maps, check their websites, email addresses and 
 
 Source: [compass/crawler-google-places](https://apify.com/compass/crawler-google-places).
 
+Validation Actors: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner), [Bulk Phone Number Validator](https://apify.com/agentcollective/bulk-phone-number-validator), [Lead Website Status Checker](https://apify.com/agentcollective/lead-website-status-checker).
+
 ## Files
 
 - `n8n-workflow.json`: import into n8n. Uses built-in HTTP Request and Code nodes; no extra Apify node is needed.
@@ -98,7 +100,7 @@ Verified Web Extract is not run by this template. If added separately, it accept
 - Google Sheets: create a spreadsheet with a tab named Clean leads. An empty tab gets its headers automatically. If the tab already has headers, they must match the output columns listed below.
 - Phone validation checks **format only**. It does not confirm that a number is active or assigned. Numbers without a country code use `defaultCountry`, initially US.
 - Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
-- Website checking shows whether a site responded at that moment; it does not prove ownership.
+- Website checking shows whether a site responded at that moment. It is not a trust guarantee and does not prove ownership.
 - The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
 - Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
 - Rerunning creates new output, and Google Sheets appends rows. Apify can deliver a webhook more than once.

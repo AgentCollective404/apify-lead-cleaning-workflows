@@ -4,6 +4,8 @@ Collect contact details from a list of websites, check every listed email and ph
 
 Source: [vdrmota/contact-info-scraper](https://apify.com/vdrmota/contact-info-scraper).
 
+Validation Actors: [Email Verifier Lead Cleaner](https://apify.com/agentcollective/email-verifier-lead-cleaner), [Bulk Phone Number Validator](https://apify.com/agentcollective/bulk-phone-number-validator), [Lead Website Status Checker](https://apify.com/agentcollective/lead-website-status-checker).
+
 ## Files
 
 - `n8n-workflow.json`: import into n8n. Uses built-in HTTP Request and Code nodes; no extra Apify node is needed.
@@ -95,9 +97,9 @@ Verified Web Extract is not run by this template. If added separately, it accept
 - Keep mergeContacts true to get one row per starting website.
 - Phone validation checks **format only**. It does not confirm that a number is active or assigned. Numbers without a country code use `defaultCountry`, initially US.
 - Email verification does not guarantee delivery. Role-based and catch-all addresses can be marked risky.
-- Website checking shows whether a site responded at that moment; it does not prove ownership.
+- Website checking shows whether a site responded at that moment. It is not a trust guarantee and does not prove ownership.
 - The workflow stops before validation if the source has more than `maxRecords` records (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
 - Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
-- Rerunning creates new output, and Google Sheets appends rows. Apify can deliver a webhook more than once.
+- Rerunning creates new CSV files. Apify can deliver a webhook more than once.
 - CSV export adds an apostrophe before potentially unsafe spreadsheet formulas, except standard international phone numbers.
 - Checked offline with sample data. Not imported into a live n8n instance or executed on Apify.

@@ -36,6 +36,8 @@ Workflows import inactive. No credentials are included. `apify-integration.json`
 
 The n8n workflows map website fields explicitly. Google Maps records without a business website are not checked using their Google Maps listing URL.
 
+Run `python3 validate.py` from the repository root to parse every JSON file and check workflow connections and credential placeholders without network access.
+
 ## Limits
 
 - Phone validation checks **format only**. It does not confirm that a line is live, active, or assigned.
