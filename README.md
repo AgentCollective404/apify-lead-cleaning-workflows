@@ -10,7 +10,7 @@ Validation cost is per 1,000 records and covers the checks only. Scraping costs 
 
 | Template | Folder | Checks | n8n workflow | Standalone Apify integration | Validation cost per 1,000 records |
 |---|---|---|---|---|---:|
-| Google Maps to Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
+| Find Local Business Leads on Google Maps, Verify Emails, Phones and Websites, and Save Clean Leads to Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
 | Facebook Pages contact checks | [02-facebook-pages-contact-checks](02-facebook-pages-contact-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Can start the three checks on the raw dataset. Does not classify rows or write one combined file. | $2.54 |
 | Leads email verification CSV | [03-leads-email-verification-csv](03-leads-email-verification-csv/) | email | Full path: email check, classification, duplicate skip, three CSV files | Can start the email check. Does not classify rows or drop duplicate emails. | $0.99 |
 | Contact details, all checks | [04-contact-details-all-checks](04-contact-details-all-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Email and phone only. Website checks need n8n because the recommended field is `originalStartUrl`. | $2.54 |
@@ -31,7 +31,7 @@ These Apify account URLs stay on the `agentcollective` handle:
 1. Open the template folder and read its README.
 2. In n8n, import that folder's `n8n-workflow.json`.
 3. Create an n8n **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it on every HTTP Request node. Keep the token out of the workflow file.
-4. Edit **Configure workflow**: replace any `REPLACE_WITH_...` values and adjust the scraper input and output destination.
+4. Edit the **Configure workflow** Edit Fields node: replace any `REPLACE_WITH_...` values, adjust the search or page inputs, and review `maxRecords` and the spending caps.
 5. Leave `approvedToRunPaidChecks` as `false` until you are ready. Set it to `true` only when you want the workflow to start paid Apify runs. Start with a small list.
 
 Workflows import inactive. No credentials are included. `apify-integration.json` in each folder holds disabled webhook and Actor-to-Actor settings if you want to connect an existing scraper in Apify.
@@ -60,6 +60,7 @@ Standalone Apify integrations do not share that processed-ID record. A repeated 
 - The website check reports whether a site responded at that moment. It is not a trust guarantee, and it does not prove ownership.
 - Email verification cannot guarantee deliverability. Role-based and catch-all addresses can be marked risky.
 - Scraping costs are separate and extra to the validation prices in the table.
+- Every Actor start sends `maxTotalChargeUsd` and `maxItems`. Default validation caps are `maxRecords` times the documented per-item price, plus a 20 percent buffer. Raise the scraper cap if a scrape needs more than the default $5.
 
 ## Testing status
 

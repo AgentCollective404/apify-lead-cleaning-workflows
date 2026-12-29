@@ -27,7 +27,7 @@ Use n8n when you need classification, CRM columns, or duplicate protection. The 
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
-3. Edit **Configure workflow**, replace any `REPLACE_WITH_...` values, and adjust `scraperInput`.
+3. Edit the **Configure workflow** Edit Fields node. Replace the company domain and review `maxRecords` and the spending caps.
 4. After a run, download **Download clean CSV**, **Download partially verified CSV**, and **Download review CSV**.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
@@ -88,6 +88,19 @@ Output columns: `name`, `first_name`, `last_name`, `company`, `job_title`, `prof
 **Option A: n8n (recommended).** Follow the webhook steps in `apify-integration.json`. The payload includes the dataset ID and run ID.
 
 **Option B: direct Actor-to-Actor integration.** Connect to `agentcollective/email-verifier-lead-cleaner` using `consoleSetup.actorInput`. This starts the email check only. It does not classify rows or skip a repeated paid run.
+
+## Spending caps
+
+Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. These are bill caps, not Actor input fields.
+
+Default caps for `maxRecords` = 1,000, using the documented validation price plus a 20 percent buffer:
+
+| Run | maxTotalChargeUsd | maxItems |
+|---|---:|---:|
+| Email check | 1.19 | 1000 |
+| Leads scraper | 5.00 | 1000 |
+
+The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the email cap with the same formula. The same caps are on the direct Actor run URL in `apify-integration.json`.
 
 ## Cost per 1,000 records
 

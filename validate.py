@@ -121,8 +121,19 @@ def main() -> None:
         for token in ("partially_verified", "requires_review", "classifyRecord"):
             if token not in code:
                 fail(f"{folder} Combine results is missing {token}")
-        if "Check duplicate delivery" not in {node["name"] for node in workflow["nodes"]}:
+        names = {node["name"] for node in workflow["nodes"]}
+        if "Check duplicate delivery" not in names:
             fail(f"{folder} is missing Check duplicate delivery")
+        configure = next(node for node in workflow["nodes"] if node["name"] == "Configure workflow")
+        if configure.get("type") != "n8n-nodes-base.set":
+            fail(f"{folder} Configure workflow must be an Edit Fields Set node")
+        if "Overview" not in names:
+            fail(f"{folder} is missing the overview sticky note")
+        for node in workflow["nodes"]:
+            if node.get("name", "").startswith("Start ") and node.get("type") == "n8n-nodes-base.httpRequest":
+                url = str((node.get("parameters") or {}).get("url") or "")
+                if "maxTotalChargeUsd" not in url or "maxItems" not in url:
+                    fail(f"{folder} {node['name']} is missing spending caps")
         print(f"TEMPLATE OK  {folder}")
 
     print("All checks passed.")

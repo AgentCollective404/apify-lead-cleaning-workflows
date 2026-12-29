@@ -14,14 +14,77 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Edit these settings before running. Running starts paid Apify Actors.\nconst config = {\n  \"scraperInput\": {\n    \"countOnly\": false,\n    \"companyMode\": false,\n    \"totalResults\": 100,\n    \"personTitle\": [\n      \"marketing manager\"\n    ],\n    \"personCountry\": [\n      \"United States\"\n    ],\n    \"companyDomain\": [\n      \"REPLACE_WITH_COMPANY_DOMAIN\"\n    ]\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nreturn [{ json: { config } }];"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d2808aa-f06e-5c55-9832-c7b98c79242d",
+              "name": "personTitle",
+              "value": "marketing manager",
+              "type": "string"
+            },
+            {
+              "id": "8832ef50-c07d-5cd9-bec2-4b1c80f7f7e4",
+              "name": "personCountry",
+              "value": "United States",
+              "type": "string"
+            },
+            {
+              "id": "8af3601b-2c36-5aab-845f-b5b79d1257d5",
+              "name": "companyDomain",
+              "value": "REPLACE_WITH_COMPANY_DOMAIN",
+              "type": "string"
+            },
+            {
+              "id": "8b1dbfdd-4d7a-57bb-83be-e93fa49710c3",
+              "name": "totalResults",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "ee02bdcb-b774-5da7-b500-6ac54fba6beb",
+              "name": "existingDatasetId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "3d2e51d6-6955-59a4-805f-07bd8b7bdd8a",
+              "name": "defaultCountry",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "b8858ad2-f7ba-57f5-8e26-260b06f5b43a",
+              "name": "maxRecords",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "8b1df0ee-a858-5280-ba13-4d4cda013a5b",
+              "name": "approvedToRunPaidChecks",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cc334337-9aac-5b60-bf71-089de05e899b",
+              "name": "scraperMaxTotalChargeUsd",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "633e8ddf-dfa5-5437-badb-d6b1b6c067bd",
+              "name": "emailMaxTotalChargeUsd",
+              "value": 1.19,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
       },
       "id": "2babbea0-c64b-582f-8d91-c0495d35fe03",
       "name": "Configure workflow",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         240,
         0
@@ -55,7 +118,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// These settings apply only when Apify triggers this workflow.\nconst config = {\n  \"scraperInput\": {\n    \"countOnly\": false,\n    \"companyMode\": false,\n    \"totalResults\": 100,\n    \"personTitle\": [\n      \"marketing manager\"\n    ],\n    \"personCountry\": [\n      \"United States\"\n    ],\n    \"companyDomain\": [\n      \"REPLACE_WITH_COMPANY_DOMAIN\"\n    ]\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nconst body = $input.first().json.body || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"T1XDXWc1L92AfIJtd\") {\n  throw new Error('Expected a successful run notification from peakydev/leads-scraper-ppe.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    countOnly: false,\n    companyMode: false,\n    totalResults: Number(s.totalResults),\n    personTitle: [String(s.personTitle || '').trim()].filter(Boolean),\n    personCountry: [String(s.personCountry || '').trim()].filter(Boolean),\n    companyDomain: [String(s.companyDomain || '').trim()].filter(Boolean)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"T1XDXWc1L92AfIJtd\") {\n  throw new Error('Expected a successful run notification from peakydev/leads-scraper-ppe.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
       },
       "id": "28efd65f-0948-5d10-befc-cb27b93c6bca",
       "name": "Read Apify completion",
@@ -118,7 +181,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/peakydev~leads-scraper-ppe/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/peakydev~leads-scraper-ppe/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.scraperMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -401,7 +464,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/agentcollective~email-verifier-lead-cleaner/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/agentcollective~email-verifier-lead-cleaner/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.emailMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -806,21 +869,6 @@
     },
     {
       "parameters": {
-        "content": "Edit 'Configure workflow' before running. All workflows are imported inactive.\nApify HTTP Request nodes need a Header Auth credential: Name = Authorization, Value = Bearer <your Apify API token>.\nWebhook trigger is optional; it needs its own Header Auth secret.\nRepeated webhook deliveries are skipped by run ID or dataset ID before paid Actor calls.\nStarting the workflow runs paid Apify Actors.",
-        "height": 260,
-        "width": 520
-      },
-      "id": "fb37e811-d08d-55da-8e30-c93e3e85d376",
-      "name": "Setup notes",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -560,
-        -300
-      ]
-    },
-    {
-      "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
         "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nif (config.dedupeWebhookDeliveries === true) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  const keys = [];\n  const runId = String(config.triggerRunId || '').trim();\n  const datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\n  if (runId) keys.push('run:' + runId);\n  if (datasetId) keys.push('dataset:' + datasetId);\n  if (!keys.length) {\n    throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n  }\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];\n"
@@ -867,6 +915,167 @@
         1680,
         1600
       ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    countOnly: false,\n    companyMode: false,\n    totalResults: Number(s.totalResults),\n    personTitle: [String(s.personTitle || '').trim()].filter(Boolean),\n    personCountry: [String(s.personCountry || '').trim()].filter(Boolean),\n    companyDomain: [String(s.companyDomain || '').trim()].filter(Boolean)\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
+      },
+      "id": "be32988d-e505-589e-89a6-262d451d24bf",
+      "name": "Build workflow config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3234bf9e-1f01-5056-9031-ec0762ecbf77",
+              "leftValue": "={{ $('Receive Apify completion').isExecuted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "062c640d-da00-5e5b-81cf-a92281745540",
+      "name": "Webhook trigger?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow helps sales teams collect lead emails and verify them with the Agent Assurance email checker. It scrapes or reuses a dataset, skips a repeated webhook, verifies emails, and writes clean, partially_verified, and requires_review CSV files. Phone and website columns are copied and not checked.\n\n### Setup\nAdd an Apify Header Auth credential and replace the company domain in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Email validation for 1,000 records is about $0.99. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd and maxItems caps.\n\n### Customization\nChange the title, country, domain, result count, maxRecords, and spending caps in Configure workflow.\n",
+        "height": 520,
+        "width": 560,
+        "color": 1
+      },
+      "id": "35c1c55a-8bca-5ea5-91eb-67b56e06cd0c",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Trigger\nStart manually, or receive an Apify success webhook. Edit the setup values in Configure workflow.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "71457eef-ac1f-57e0-bbd0-b0aa459d71a8",
+      "name": "Section trigger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Dedupe\nSkip a repeated webhook when the same run ID or dataset ID was already accepted.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "0a23794f-e7d9-5e66-8da2-cf448a2b9df9",
+      "name": "Section dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Scrape\nRun the leads scraper, or reuse an existing dataset, then map the email field.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "b422f4ae-93e3-53f4-97d6-0db3f7d4dbb4",
+      "name": "Section scrape",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Email check\nVerify each distinct email. Deliverability is not guaranteed.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "3833fb3e-935f-5584-a919-2c48d5eee27d",
+      "name": "Section email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Classify\nMark each row clean, partially_verified, or requires_review from the email result.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "301e12d9-c0f0-509b-a2c5-cfc773f13258",
+      "name": "Section classify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        1320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Output\nDownload separate CSV files for clean, partially verified, and review rows.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "bd7154a2-268f-5b9a-89b9-ec0a445dc0c8",
+      "name": "Section output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        1320
+      ]
     }
   ],
   "connections": {
@@ -885,7 +1094,7 @@
       "main": [
         [
           {
-            "node": "Read Apify completion",
+            "node": "Configure workflow",
             "type": "main",
             "index": 0
           }
@@ -896,7 +1105,7 @@
       "main": [
         [
           {
-            "node": "Initialize workflow",
+            "node": "Webhook trigger?",
             "type": "main",
             "index": 0
           }
@@ -1294,6 +1503,35 @@
         [
           {
             "node": "Download partially verified CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook trigger?": {
+      "main": [
+        [
+          {
+            "node": "Read Apify completion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build workflow config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build workflow config": {
+      "main": [
+        [
+          {
+            "node": "Initialize workflow",
             "type": "main",
             "index": 0
           }

@@ -1,4 +1,4 @@
-# Google Maps Scraper → contact validation
+# Find Local Business Leads on Google Maps, Verify Emails, Phones and Websites, and Save Clean Leads to Google Sheets
 
 Find local businesses on Google Maps, check their websites, email addresses and phone numbers, and upsert the classified businesses into Google Sheets. Rows that need review are also exported as a CSV file.
 
@@ -31,8 +31,8 @@ The recommended website check needs n8n. Do not treat the standalone Apify route
 
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
-3. Edit **Configure workflow**, replace any `REPLACE_WITH_...` values, and adjust `scraperInput`. Leave `scrapeContacts` false unless you want paid email enrichment.
-4. Open **Upsert leads in Google Sheets** and select your Google account and spreadsheet. Create a tab named `Leads`.
+3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment.
+4. Open **Upsert leads in Google Sheets** and select your Google account. The sheet ID and tab come from **Configure workflow**. Create a tab named `Leads`.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
 
@@ -119,6 +119,21 @@ In the scraper's **Integrations** tab, add the target Actor, choose **Run succee
 - **Phone**: connect to `agentcollective/bulk-phone-number-validator` using its `consoleSetup.actorInput` in `apify-integration.json`.
 
 Direct integrations cannot classify rows, upsert Sheets, or skip a repeated paid run. The payload includes the source run ID. Apify documents that a webhook can be invoked more than once.
+
+## Spending caps
+
+Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. These are bill caps, not Actor input fields.
+
+Default caps for `maxRecords` = 1,000, using the documented validation price plus a 20 percent buffer:
+
+| Run | maxTotalChargeUsd | maxItems |
+|---|---:|---:|
+| Website check | 0.90 | 1000 |
+| Email check | 1.19 | 1000 |
+| Phone check | 0.96 | 1000 |
+| Google Maps scraper | 5.00 | 1000 |
+
+The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the validation caps with the same formula. `maxItems` limits charged items only on pay-per-result Actors. The same caps are on the direct Actor run URLs in `apify-integration.json`.
 
 ## Cost per 1,000 records
 

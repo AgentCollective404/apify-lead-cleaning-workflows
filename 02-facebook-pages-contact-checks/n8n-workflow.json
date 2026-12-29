@@ -14,14 +14,71 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Edit these settings before running. Running starts paid Apify Actors.\nconst config = {\n  \"scraperInput\": {\n    \"startUrls\": [\n      {\n        \"url\": \"https://www.facebook.com/REPLACE_WITH_PAGE_NAME\"\n      }\n    ]\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nreturn [{ json: { config } }];"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4e1f03d-6756-59c6-a93d-c70b13a50fdb",
+              "name": "facebookPageUrl",
+              "value": "https://www.facebook.com/REPLACE_WITH_PAGE_NAME",
+              "type": "string"
+            },
+            {
+              "id": "ee02bdcb-b774-5da7-b500-6ac54fba6beb",
+              "name": "existingDatasetId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "3d2e51d6-6955-59a4-805f-07bd8b7bdd8a",
+              "name": "defaultCountry",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "b8858ad2-f7ba-57f5-8e26-260b06f5b43a",
+              "name": "maxRecords",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "8b1df0ee-a858-5280-ba13-4d4cda013a5b",
+              "name": "approvedToRunPaidChecks",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cc334337-9aac-5b60-bf71-089de05e899b",
+              "name": "scraperMaxTotalChargeUsd",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "db50c1d7-fd78-54a5-8c22-b10145d3397d",
+              "name": "websiteMaxTotalChargeUsd",
+              "value": 0.9,
+              "type": "number"
+            },
+            {
+              "id": "633e8ddf-dfa5-5437-badb-d6b1b6c067bd",
+              "name": "emailMaxTotalChargeUsd",
+              "value": 1.19,
+              "type": "number"
+            },
+            {
+              "id": "0e572481-b90f-5716-8044-48f58b1a1201",
+              "name": "phoneMaxTotalChargeUsd",
+              "value": 0.96,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
       },
       "id": "0591beb1-cbb2-5c54-b0a4-5581fa5bfcf0",
       "name": "Configure workflow",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         240,
         0
@@ -55,7 +112,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// These settings apply only when Apify triggers this workflow.\nconst config = {\n  \"scraperInput\": {\n    \"startUrls\": [\n      {\n        \"url\": \"https://www.facebook.com/REPLACE_WITH_PAGE_NAME\"\n      }\n    ]\n  },\n  \"existingDatasetId\": \"\",\n  \"defaultCountry\": \"US\",\n  \"maxRecords\": 1000,\n  \"approvedToRunPaidChecks\": false\n};\nconst body = $input.first().json.body || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"4Hv5RhChiaDk6iwad\") {\n  throw new Error('Expected a successful run notification from apify/facebook-pages-scraper.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];"
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.facebookPageUrl || '').trim() }]\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nconst incoming = $input.first().json || {};\nconst body = incoming.body || ($('Receive Apify completion').first().json.body) || {};\nif (body.eventType !== 'ACTOR.RUN.SUCCEEDED' || body.sourceActorId !== \"4Hv5RhChiaDk6iwad\") {\n  throw new Error('Expected a successful run notification from apify/facebook-pages-scraper.');\n}\nif (typeof body.datasetId !== 'string' || !body.datasetId.trim()) throw new Error('The notification has no datasetId.');\nconfig.existingDatasetId = body.datasetId.trim();\nconfig.triggerRunId = typeof body.runId === 'string' ? body.runId.trim() : '';\nconfig.triggerFinishedAt = typeof body.finishedAt === 'string' ? body.finishedAt.trim() : '';\nconfig.dedupeWebhookDeliveries = true;\nreturn [{ json: { config } }];\n"
       },
       "id": "cbedc3e0-f285-528e-95d9-542014403526",
       "name": "Read Apify completion",
@@ -118,7 +175,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/apify~facebook-pages-scraper/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/apify~facebook-pages-scraper/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.scraperMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -401,7 +458,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/agentcollective~lead-website-status-checker/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/agentcollective~lead-website-status-checker/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.websiteMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -684,7 +741,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/agentcollective~email-verifier-lead-cleaner/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/agentcollective~email-verifier-lead-cleaner/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.emailMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -967,7 +1024,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/agentcollective~bulk-phone-number-validator/runs?timeout=3600",
+        "url": "={{ 'https://api.apify.com/v2/acts/agentcollective~bulk-phone-number-validator/runs?timeout=3600&maxTotalChargeUsd=' + $json.config.phoneMaxTotalChargeUsd + '&maxItems=' + $json.config.maxRecords }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -1372,21 +1429,6 @@
     },
     {
       "parameters": {
-        "content": "Edit 'Configure workflow' before running. All workflows are imported inactive.\nApify HTTP Request nodes need a Header Auth credential: Name = Authorization, Value = Bearer <your Apify API token>.\nWebhook trigger is optional; it needs its own Header Auth secret.\nRepeated webhook deliveries are skipped by run ID or dataset ID before paid Actor calls.\nStarting the workflow runs paid Apify Actors.",
-        "height": 260,
-        "width": 520
-      },
-      "id": "b64a8695-212a-5656-bf14-7fdb907dd121",
-      "name": "Setup notes",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -560,
-        -300
-      ]
-    },
-    {
-      "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
         "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nif (config.dedupeWebhookDeliveries === true) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  const keys = [];\n  const runId = String(config.triggerRunId || '').trim();\n  const datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\n  if (runId) keys.push('run:' + runId);\n  if (datasetId) keys.push('dataset:' + datasetId);\n  if (!keys.length) {\n    throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n  }\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];\n"
@@ -1433,6 +1475,199 @@
         1680,
         1600
       ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('Configure workflow').first().json;\nconst config = {\n  scraperInput: {\n    startUrls: [{ url: String(s.facebookPageUrl || '').trim() }]\n  },\n  existingDatasetId: String(s.existingDatasetId || '').trim(),\n  defaultCountry: String(s.defaultCountry || 'US').trim() || 'US',\n  maxRecords: Number(s.maxRecords),\n  approvedToRunPaidChecks: s.approvedToRunPaidChecks === true,\n  scraperMaxTotalChargeUsd: Number(s.scraperMaxTotalChargeUsd),\n  websiteMaxTotalChargeUsd: Number(s.websiteMaxTotalChargeUsd),\n  emailMaxTotalChargeUsd: Number(s.emailMaxTotalChargeUsd),\n  phoneMaxTotalChargeUsd: Number(s.phoneMaxTotalChargeUsd)\n};\nreturn [{ json: { config } }];\n"
+      },
+      "id": "3bef68ed-2840-50ed-ad10-2953adc47e0b",
+      "name": "Build workflow config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6d619882-f6b7-5ec9-9e9d-7ee106d0cfbc",
+              "leftValue": "={{ $('Receive Apify completion').isExecuted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c107706-2753-5273-80a1-11814334bdf3",
+      "name": "Webhook trigger?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow helps people who collect Facebook business pages check the listed website, email, and phone with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, runs the paid checks, and writes clean, partially_verified, and requires_review CSV files.\n\n### Setup\nAdd an Apify Header Auth credential and replace the Facebook page URL in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Validation for 1,000 records is about $2.54 if every check runs. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd and maxItems caps.\n\n### Customization\nChange the page URL, maxRecords, default country, and spending caps in Configure workflow.\n",
+        "height": 520,
+        "width": 560,
+        "color": 1
+      },
+      "id": "35c1c55a-8bca-5ea5-91eb-67b56e06cd0c",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Trigger\nStart manually, or receive an Apify success webhook. Edit the setup values in Configure workflow.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "71457eef-ac1f-57e0-bbd0-b0aa459d71a8",
+      "name": "Section trigger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Dedupe\nSkip a repeated webhook when the same run ID or dataset ID was already accepted.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "0a23794f-e7d9-5e66-8da2-cf448a2b9df9",
+      "name": "Section dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Scrape\nRun the Facebook Pages scraper, or reuse an existing dataset, then map contact fields.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "b422f4ae-93e3-53f4-97d6-0db3f7d4dbb4",
+      "name": "Section scrape",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Website check\nCheck the page website, falling back to the websites list only when website is empty.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "38738e03-ca64-5e60-a191-a5548cb718c4",
+      "name": "Section website",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Email check\nVerify the listed email address. Deliverability is not guaranteed.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "3833fb3e-935f-5584-a919-2c48d5eee27d",
+      "name": "Section email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Phone check\nCheck phone format only. This does not confirm that a line is live.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "5abd6d19-211c-5baf-9bd6-05ef1769b0ca",
+      "name": "Section phone",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1080
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Classify\nMark each row clean, partially_verified, or requires_review from the check results.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "301e12d9-c0f0-509b-a2c5-cfc773f13258",
+      "name": "Section classify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        1320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Output\nDownload separate CSV files for clean, partially verified, and review rows.\n",
+        "height": 160,
+        "width": 320,
+        "color": 7
+      },
+      "id": "bd7154a2-268f-5b9a-89b9-ec0a445dc0c8",
+      "name": "Section output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        1320
+      ]
     }
   ],
   "connections": {
@@ -1451,7 +1686,7 @@
       "main": [
         [
           {
-            "node": "Read Apify completion",
+            "node": "Configure workflow",
             "type": "main",
             "index": 0
           }
@@ -1462,7 +1697,7 @@
       "main": [
         [
           {
-            "node": "Initialize workflow",
+            "node": "Webhook trigger?",
             "type": "main",
             "index": 0
           }
@@ -2166,6 +2401,35 @@
         [
           {
             "node": "Download partially verified CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook trigger?": {
+      "main": [
+        [
+          {
+            "node": "Read Apify completion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build workflow config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build workflow config": {
+      "main": [
+        [
+          {
+            "node": "Initialize workflow",
             "type": "main",
             "index": 0
           }

@@ -54,11 +54,15 @@
           "condition": {
             "actorId": "T1XDXWc1L92AfIJtd"
           },
-          "requestUrl": "https://api.apify.com/v2/actors/IJzYBYJDlRdS3lson/runs",
+          "requestUrl": "https://api.apify.com/v2/actors/IJzYBYJDlRdS3lson/runs?maxTotalChargeUsd=1.19&maxItems=1000",
           "shouldInterpolateStrings": true,
           "payloadTemplate": "{\"datasetId\":\"{{resource.defaultDatasetId}}\",\"enableSmtpCheck\":true,\"fixCommonTypos\":true,\"deduplicateBy\":\"email\",\"removeDuplicates\":true,\"removeInvalid\":false,\"sourceRunId\":\"{{resource.id}}\",\"idempotencyKey\":\"{{resource.id}}\"}",
           "idempotencyKey": "03-leads-email-verification-csv-email-direct-webhook"
         }
+      },
+      "runOptions": {
+        "maxTotalChargeUsd": 1.19,
+        "maxItems": 1000
       }
     }
   ],
@@ -124,5 +128,15 @@
   "duplicateProtection": {
     "n8n": "Webhook deliveries are skipped when the same run ID or dataset ID was already accepted. Google Sheets and CSV outputs upsert or dedupe on dedupe_key.",
     "apifyOnly": "Direct Actor integrations can start another paid run if Apify delivers the success webhook more than once. The payload includes the source run ID. Creating the webhook uses idempotencyKey so the webhook itself is not duplicated."
+  },
+  "runOptions": {
+    "note": "Pass these as query parameters on Actor run URLs. They are spending caps, not Actor input fields. maxItems applies where the Actor is pay-per-result. Scraping caps are separate from validation prices.",
+    "defaultsFor1000Records": {
+      "websiteMaxTotalChargeUsd": 0.9,
+      "emailMaxTotalChargeUsd": 1.19,
+      "phoneMaxTotalChargeUsd": 0.96,
+      "maxItems": 1000,
+      "buffer": "Validation caps are maxRecords times the documented per-item price, plus a 20 percent buffer."
+    }
   }
 }
