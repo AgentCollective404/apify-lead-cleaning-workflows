@@ -68,13 +68,16 @@ Clean and partially verified rows are upserted to Google Sheets. `requires_revie
 Protected:
 
 - A repeated Apify webhook with the same run ID or dataset ID is skipped in **Check duplicate delivery** before any validation Actor starts. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
-- Google Sheets uses append-or-update on `dedupe_key`, which is `placeId` when present. This Sheets write and the Sheets duplicate check are unverified until a real Sheets write succeeds.
+- When this workflow starts the scraper, **Capture scraper run** records that run ID and dataset ID in the same processed-ID record. If the automatic webhook is also enabled, the later success webhook for that scrape is skipped, so the paid checks run once.
+- Reusing an existing dataset ID is recorded the same way before the paid checks.
+- Google Sheets uses append-or-update on `dedupe_key`, which is `placeId` when present. This Sheets write and the Sheets duplicate check are still not live-verified.
 - The review CSV keeps the first row for each `dedupe_key`.
 
 Not protected:
 
-- A manual rerun is allowed and will call the Actors again. Sheets upsert still updates the same `dedupe_key` instead of adding a second row.
-- If the first webhook run fails after the ID is recorded, that same delivery will not retry automatically.
+- A new manual scrape creates a new run ID and dataset ID and can run the checks again. Rechecking the same dataset requires clearing the workflow static data.
+- If the first accepted run fails after the ID is recorded, that same run or dataset will not retry automatically.
+- Sheets upsert still updates the same `dedupe_key` instead of adding a second row when a new scrape is checked again.
 - Standalone Apify integrations do not use the n8n processed-ID record. A repeated delivery can start another paid run.
 
 ## Input field mapping
@@ -161,4 +164,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-Validated offline only, with no end-to-end production run yet. Not imported into a live n8n instance or executed on Apify. The Google Sheets write and Sheets duplicate check are unverified until a real Sheets write succeeds.
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert is still not live-verified (a CSV stand-in was used).

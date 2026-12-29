@@ -199,7 +199,7 @@
       "typeVersion": 2.2,
       "position": [
         1200,
-        0
+        120
       ]
     },
     {
@@ -222,7 +222,7 @@
       "typeVersion": 4.2,
       "position": [
         1440,
-        0
+        120
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -237,7 +237,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nconst stamped = new Date().toISOString();\nstaticData.processedIds['run:' + run.id] = stamped;\nif (run.defaultDatasetId) staticData.processedIds['dataset:' + run.defaultDatasetId] = stamped;\nreturn [{ json: s }];"
       },
       "id": "2fb797c3-b52e-5228-b499-d41041c2e302",
       "name": "Capture scraper run",
@@ -245,7 +245,7 @@
       "typeVersion": 2,
       "position": [
         1680,
-        0
+        120
       ]
     },
     {
@@ -328,7 +328,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nstaticData.processedIds['dataset:' + s.sourceDatasetId] = new Date().toISOString();\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
       },
       "id": "4a120613-b69e-5e86-9208-7613d27f9142",
       "name": "Prepare source download",
@@ -1460,15 +1460,15 @@
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        0,
-        1680
+        1680,
+        1600
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nif (config.dedupeWebhookDeliveries === true) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  const keys = [];\n  const runId = String(config.triggerRunId || '').trim();\n  const datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\n  if (runId) keys.push('run:' + runId);\n  if (datasetId) keys.push('dataset:' + datasetId);\n  if (!keys.length) {\n    throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n  }\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];\n"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nconst runId = String(config.triggerRunId || '').trim();\nconst datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\nconst keys = [];\nif (runId) keys.push('run:' + runId);\nif (datasetId) keys.push('dataset:' + datasetId);\nif (config.dedupeWebhookDeliveries === true && !keys.length) {\n  throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n}\nif (keys.length) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];"
       },
       "id": "7025ddcc-2454-5c05-ab89-498ea98f0901",
       "name": "Check duplicate delivery",
@@ -1545,9 +1545,9 @@
     },
     {
       "parameters": {
-        "content": "### How it works\nThis workflow helps local-service sellers and agencies find businesses on Google Maps, then check websites, emails, and phone numbers with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, runs the paid checks, and classifies each row as clean, partially_verified, or requires_review. Clean and partially verified rows are upserted to Google Sheets. Review rows go to a CSV.\n\n### Setup\nAdd an Apify Header Auth credential, set the Google Sheet ID in Configure workflow, and leave approvedToRunPaidChecks false until you are ready. Email enrichment is off by default and costs extra on the scraper. Validation for 1,000 records is about $2.54 if every check runs. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\n### Customization\nChange the search query, location, maxRecords, and spending caps in Configure workflow. Turn on scrapeContacts only when you want paid email enrichment.\n",
-        "height": 520,
-        "width": 560,
+        "content": "### How it works\nThis workflow helps local-service sellers and agencies find businesses on Google Maps, then check websites, emails, and phone numbers with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a scraper run or dataset already checked, runs the paid checks, and classifies each row as clean, partially_verified, or requires_review. Clean and partially verified rows are upserted to Google Sheets. Review rows go to a CSV.\n\n### Setup\nAdd an Apify Header Auth credential and a Google Sheets OAuth credential, then set the Google Sheet ID and tab in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Start manually for the first test. Turn on the automatic start only after this workflow is active and the Apify success webhook uses the production URL. Use the automatic start when a scrape started outside this workflow should be checked as soon as it finishes. A scrape this workflow started is recorded by run ID and dataset ID, so that webhook does not check it again. Email enrichment is off by default and costs extra on the scraper. Validation for 1,000 records is about $2.54 if every check runs. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\n### Limits\nThese checks do not guarantee accuracy. A website can sit behind a bot wall and fail even when the business is real. Role-based emails are flagged as risky. The phone check is format only and does not confirm that a line is live. Website status is not a trust guarantee. Email verification cannot guarantee deliverability.\n\n### Customization\nChange the search query, location, maxRecords, and spending caps in Configure workflow. Turn on scrapeContacts only when you want paid email enrichment.\n",
+        "height": 720,
+        "width": 600,
         "color": 1
       },
       "id": "35c1c55a-8bca-5ea5-91eb-67b56e06cd0c",
@@ -1556,14 +1556,14 @@
       "typeVersion": 1,
       "position": [
         -640,
-        -420
+        -520
       ]
     },
     {
       "parameters": {
-        "content": "## Trigger\nStart manually, or receive an Apify success webhook. Edit the setup values in Configure workflow.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Trigger\nStart manually, or receive an Apify success webhook. Edit the setup values in Configure workflow. This note covers the manual start, webhook, and setup nodes.",
+        "height": 460,
+        "width": 1220,
         "color": 7
       },
       "id": "71457eef-ac1f-57e0-bbd0-b0aa459d71a8",
@@ -1572,14 +1572,14 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -220
+        -200
       ]
     },
     {
       "parameters": {
-        "content": "## Dedupe\nSkip a repeated webhook when the same run ID or dataset ID was already accepted.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Dedupe\nSkip a run or dataset that was already checked, including a webhook for a scrape this workflow started.",
+        "height": 220,
+        "width": 280,
         "color": 7
       },
       "id": "0a23794f-e7d9-5e66-8da2-cf448a2b9df9",
@@ -1588,14 +1588,14 @@
       "typeVersion": 1,
       "position": [
         1040,
-        40
+        80
       ]
     },
     {
       "parameters": {
-        "content": "## Scrape\nRun the Google Maps scraper, or reuse an existing dataset, then map website, email, and phone fields.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Scrape\nRun the Google Maps scraper, or reuse an existing dataset, then map website, email, and phone fields. The scraper run ID and dataset ID are recorded before paid checks.",
+        "height": 340,
+        "width": 1900,
         "color": 7
       },
       "id": "b422f4ae-93e3-53f4-97d6-0db3f7d4dbb4",
@@ -1603,15 +1603,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
-        -220
+        -40,
+        80
       ]
     },
     {
       "parameters": {
-        "content": "## Website check\nCheck the business website field only. A missing website is not replaced with the Maps listing URL.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Website check\nCheck the business website field only. A missing website is not replaced with the Maps listing URL. A bot wall can fail this check.",
+        "height": 400,
+        "width": 1900,
         "color": 7
       },
       "id": "38738e03-ca64-5e60-a191-a5548cb718c4",
@@ -1620,14 +1620,14 @@
       "typeVersion": 1,
       "position": [
         -40,
-        360
+        420
       ]
     },
     {
       "parameters": {
-        "content": "## Email check\nVerify collected emails. This check is skipped when contact enrichment left no emails.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Email check\nVerify collected emails. This check is skipped when contact enrichment left no emails. Role-based addresses are flagged as risky.",
+        "height": 360,
+        "width": 1900,
         "color": 7
       },
       "id": "3833fb3e-935f-5584-a919-2c48d5eee27d",
@@ -1635,15 +1635,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        920,
-        620
+        -40,
+        680
       ]
     },
     {
       "parameters": {
-        "content": "## Phone check\nCheck phone format only. This does not confirm that a line is live.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Phone check\nCheck phone format only. This does not confirm that a line is live.",
+        "height": 400,
+        "width": 1900,
         "color": 7
       },
       "id": "5abd6d19-211c-5baf-9bd6-05ef1769b0ca",
@@ -1652,14 +1652,14 @@
       "typeVersion": 1,
       "position": [
         -40,
-        1080
+        1140
       ]
     },
     {
       "parameters": {
-        "content": "## Classify\nMark each row clean, partially_verified, or requires_review from the check results.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Classify\nMark each row clean, partially_verified, or requires_review from the check results.",
+        "height": 220,
+        "width": 520,
         "color": 7
       },
       "id": "301e12d9-c0f0-509b-a2c5-cfc773f13258",
@@ -1667,15 +1667,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        920,
-        1320
+        900,
+        1400
       ]
     },
     {
       "parameters": {
-        "content": "## Output\nUpsert usable rows to Google Sheets and download the review CSV.\n",
-        "height": 160,
-        "width": 320,
+        "content": "## Output\nUpsert usable rows to Google Sheets and download the review CSV.",
+        "height": 500,
+        "width": 520,
         "color": 7
       },
       "id": "bd7154a2-268f-5b9a-89b9-ec0a445dc0c8",
@@ -1683,8 +1683,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
-        1320
+        1360,
+        1220
       ]
     }
   ],

@@ -196,6 +196,37 @@ function filterSourceRecords(items, template) {
   return (items || []).filter((item) => keepSourceRecord(item, template));
 }
 
+function deliveryKeys(runId, datasetId) {
+  const keys = [];
+  const run = String(runId || '').trim();
+  const dataset = String(datasetId || '').trim();
+  if (run) keys.push('run:' + run);
+  if (dataset) keys.push('dataset:' + dataset);
+  return keys;
+}
+
+function alreadyProcessed(processedIds, runId, datasetId) {
+  const store = processedIds || {};
+  return deliveryKeys(runId, datasetId).some((key) => Boolean(store[key]));
+}
+
+function recordProcessed(processedIds, runId, datasetId, stamped) {
+  const store = processedIds || {};
+  const when = stamped || new Date().toISOString();
+  for (const key of deliveryKeys(runId, datasetId)) store[key] = when;
+  return store;
+}
+
+function acceptDelivery(processedIds, runId, datasetId, stamped) {
+  if (alreadyProcessed(processedIds, runId, datasetId)) {
+    return { accepted: false, processedIds: processedIds || {} };
+  }
+  return {
+    accepted: true,
+    processedIds: recordProcessed(processedIds, runId, datasetId, stamped),
+  };
+}
+
 module.exports = {
   primaryChannel,
   emailOutcome,
@@ -206,4 +237,8 @@ module.exports = {
   filterSourceRecords,
   isUnavailableSource,
   sourceInputUrl,
+  deliveryKeys,
+  alreadyProcessed,
+  recordProcessed,
+  acceptDelivery,
 };

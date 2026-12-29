@@ -2,7 +2,7 @@
 'use strict';
 
 const assert = require('assert');
-const { channelOutcome, classifyRecord, stableKey, filterSourceRecords } = require('./classify');
+const { channelOutcome, classifyRecord, stableKey, filterSourceRecords, acceptDelivery, recordProcessed } = require('./classify');
 
 function classify(checks, values, results, extra) {
   const channelOutcomes = {};
@@ -269,6 +269,20 @@ assert.notStrictEqual(
   'template:01-google-maps-to-google-sheets'
 );
 console.log('PASS unavailable pages keep unique url keys and require review');
+
+const processedIds = {};
+const manualRun = recordProcessed(processedIds, 'run-manual-1', 'dataset-manual-1', '2026-12-29T00:00:00.000Z');
+const webhookReplay = acceptDelivery(manualRun, 'run-manual-1', 'dataset-manual-1', '2026-12-29T00:01:00.000Z');
+assert.strictEqual(webhookReplay.accepted, false);
+const webhookByDatasetOnly = acceptDelivery(manualRun, '', 'dataset-manual-1');
+assert.strictEqual(webhookByDatasetOnly.accepted, false);
+const webhookByRunOnly = acceptDelivery(manualRun, 'run-manual-1', '');
+assert.strictEqual(webhookByRunOnly.accepted, false);
+const freshWebhook = acceptDelivery(manualRun, 'run-other', 'dataset-other');
+assert.strictEqual(freshWebhook.accepted, true);
+const secondDelivery = acceptDelivery(freshWebhook.processedIds, 'run-other', 'dataset-other');
+assert.strictEqual(secondDelivery.accepted, false);
+console.log('PASS manual scrape IDs block a later webhook for the same run or dataset');
 
 if (failed) {
   console.error(failed + ' classification tests failed');

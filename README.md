@@ -50,7 +50,7 @@ Standalone Apify integrations do not apply these categories.
 
 ## Duplicate protection
 
-Apify can deliver a success webhook more than once. The n8n workflows skip a repeated delivery when the same run ID or dataset ID was already accepted, and they do that before calling the validation Actors. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download. The Google Sheets write and the Sheets duplicate check are unverified until a real Sheets write succeeds.
+Apify can deliver a success webhook more than once. The n8n workflows record a scraper run ID and dataset ID before the paid checks, including when the workflow started that scrape itself. A later webhook for the same run or dataset is skipped before the validation Actors start. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download. The Google Sheets write and the Sheets duplicate check are still not live-verified.
 
 Standalone Apify integrations do not share that processed-ID record. A repeated delivery can start another paid validation run. Details are in each folder README.
 
@@ -66,7 +66,7 @@ Standalone Apify integrations do not share that processed-ID record. A repeated 
 
 ## Testing status
 
-Validated offline only, with no end-to-end production run yet. The templates were not imported into a live n8n instance or executed on Apify as part of publishing this repository. The Google Sheets write and Sheets duplicate check in template 01 are unverified until a real Sheets write succeeds.
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert is still not live-verified (a CSV stand-in was used).
 
 Run `python3 validate.py` and `node test_classification.js` from the repository root to parse every JSON file and check the classification samples without network access.
 

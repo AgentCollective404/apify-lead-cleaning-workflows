@@ -201,7 +201,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nreturn [{ json: s }];"
+        "jsCode": "const previous = [\"Initialize workflow\"]\n  .filter(n => $(n).isExecuted)\n  .map(n => $(n).last().json)\n  .sort((a, b) => b.seq - a.seq)[0];\nif (!previous) throw new Error('Workflow state is missing.');\nconst s = JSON.parse(JSON.stringify(previous));\ns.seq += 1;\n\nconst run = $input.first().json.data;\nif (!run || !run.id) throw new Error('Apify did not return a run ID for scraper.');\ns.run = { id: run.id, status: run.status, defaultDatasetId: run.defaultDatasetId };\ns.polls = 0;\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nconst stamped = new Date().toISOString();\nstaticData.processedIds['run:' + run.id] = stamped;\nif (run.defaultDatasetId) staticData.processedIds['dataset:' + run.defaultDatasetId] = stamped;\nreturn [{ json: s }];"
       },
       "id": "b97624ff-9b07-57d7-b04b-0489caa360e9",
       "name": "Capture scraper run",
@@ -292,7 +292,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\ns.seq += 1;\nif (!s.skipScrape) s.sourceDatasetId = s.run.defaultDatasetId;\nif (!s.sourceDatasetId) throw new Error('No source dataset ID was returned.');\nconst staticData = $getWorkflowStaticData('global');\nstaticData.processedIds = staticData.processedIds || {};\nstaticData.processedIds['dataset:' + s.sourceDatasetId] = new Date().toISOString();\ns.reader = { datasetId: s.sourceDatasetId, offset: 0, items: [], more: false, source: true };\ndelete s.run;\nreturn [{ json: s }];"
       },
       "id": "d2cef08b-f1c5-5e20-83b7-ba1e29d02382",
       "name": "Prepare source download",
@@ -1142,7 +1142,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nif (config.dedupeWebhookDeliveries === true) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  const keys = [];\n  const runId = String(config.triggerRunId || '').trim();\n  const datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\n  if (runId) keys.push('run:' + runId);\n  if (datasetId) keys.push('dataset:' + datasetId);\n  if (!keys.length) {\n    throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n  }\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];\n"
+        "jsCode": "const s = JSON.parse(JSON.stringify($input.first().json));\nconst config = s.config || {};\nconst runId = String(config.triggerRunId || '').trim();\nconst datasetId = String(config.existingDatasetId || s.sourceDatasetId || '').trim();\nconst keys = [];\nif (runId) keys.push('run:' + runId);\nif (datasetId) keys.push('dataset:' + datasetId);\nif (config.dedupeWebhookDeliveries === true && !keys.length) {\n  throw new Error('Webhook delivery has no run ID or dataset ID to deduplicate.');\n}\nif (keys.length) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.processedIds = staticData.processedIds || {};\n  if (keys.some(key => staticData.processedIds[key])) {\n    return [];\n  }\n  const stamped = new Date().toISOString();\n  for (const key of keys) staticData.processedIds[key] = stamped;\n}\nreturn [{ json: s }];"
       },
       "id": "4997f1d4-1e21-5961-9157-7cc16701cc8a",
       "name": "Check duplicate delivery",

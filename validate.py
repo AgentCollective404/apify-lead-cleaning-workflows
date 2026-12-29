@@ -139,6 +139,14 @@ def main() -> None:
         names = {node["name"] for node in workflow["nodes"]}
         if "Check duplicate delivery" not in names:
             fail(f"{folder} is missing Check duplicate delivery")
+        capture = next(node for node in workflow["nodes"] if node["name"] == "Capture scraper run")
+        capture_code = capture["parameters"]["jsCode"]
+        if "processedIds" not in capture_code or "defaultDatasetId" not in capture_code:
+            fail(f"{folder} Capture scraper run must record the scraper run and dataset IDs")
+        duplicate = next(node for node in workflow["nodes"] if node["name"] == "Check duplicate delivery")
+        duplicate_code = duplicate["parameters"]["jsCode"]
+        if "processedIds" not in duplicate_code or "triggerRunId" not in duplicate_code:
+            fail(f"{folder} Check duplicate delivery must reject a run or dataset already recorded")
         collect = next(node for node in workflow["nodes"] if node["name"] == "Collect source")
         collect_code = collect["parameters"]["jsCode"]
         if "filterSourceRecords" not in collect_code or "s.reader.items.length > s.config.maxRecords" not in collect_code:
