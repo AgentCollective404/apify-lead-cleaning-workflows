@@ -67,7 +67,7 @@
             {
               "id": "cc334337-9aac-5b60-bf71-089de05e899b",
               "name": "scraperMaxTotalChargeUsd",
-              "value": 5,
+              "value": 1,
               "type": "number"
             },
             {
@@ -967,7 +967,7 @@
     },
     {
       "parameters": {
-        "content": "### How it works\nThis workflow helps sales teams collect lead emails and verify them with the Agent Assurance email checker. It scrapes or reuses a dataset, skips a repeated webhook, verifies emails, and writes clean, partially_verified, and requires_review CSV files. Phone and website columns are copied and not checked.\n\n### Setup\nAdd an Apify Header Auth credential and replace the company domain in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Email validation for 1,000 records is about $0.99. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd and maxItems caps.\n\n### Customization\nChange the title, country, domain, result count, maxRecords, and spending caps in Configure workflow.\n",
+        "content": "### How it works\nThis workflow helps sales teams collect lead emails and verify them with the Agent Assurance email checker. It scrapes or reuses a dataset, skips a repeated webhook, verifies emails, and writes clean, partially_verified, and requires_review CSV files. Phone and website columns are copied and not checked.\n\n### Setup\nAdd an Apify Header Auth credential and replace the company domain in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Email validation for 1,000 records is about $0.99. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\n### Customization\nChange the title, country, domain, result count, maxRecords, and spending caps in Configure workflow.\n",
         "height": 520,
         "width": 560,
         "color": 1

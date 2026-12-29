@@ -79,7 +79,7 @@
             {
               "id": "cc334337-9aac-5b60-bf71-089de05e899b",
               "name": "scraperMaxTotalChargeUsd",
-              "value": 5,
+              "value": 1,
               "type": "number"
             },
             {
@@ -1545,7 +1545,7 @@
     },
     {
       "parameters": {
-        "content": "### How it works\nThis workflow helps local-service sellers and agencies find businesses on Google Maps, then check websites, emails, and phone numbers with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, runs the paid checks, and classifies each row as clean, partially_verified, or requires_review. Clean and partially verified rows are upserted to Google Sheets. Review rows go to a CSV.\n\n### Setup\nAdd an Apify Header Auth credential, set the Google Sheet ID in Configure workflow, and leave approvedToRunPaidChecks false until you are ready. Email enrichment is off by default and costs extra on the scraper. Validation for 1,000 records is about $2.54 if every check runs. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd and maxItems caps.\n\n### Customization\nChange the search query, location, maxRecords, and spending caps in Configure workflow. Turn on scrapeContacts only when you want paid email enrichment.\n",
+        "content": "### How it works\nThis workflow helps local-service sellers and agencies find businesses on Google Maps, then check websites, emails, and phone numbers with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, runs the paid checks, and classifies each row as clean, partially_verified, or requires_review. Clean and partially verified rows are upserted to Google Sheets. Review rows go to a CSV.\n\n### Setup\nAdd an Apify Header Auth credential, set the Google Sheet ID in Configure workflow, and leave approvedToRunPaidChecks false until you are ready. Email enrichment is off by default and costs extra on the scraper. Validation for 1,000 records is about $2.54 if every check runs. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\n### Customization\nChange the search query, location, maxRecords, and spending caps in Configure workflow. Turn on scrapeContacts only when you want paid email enrichment.\n",
         "height": 520,
         "width": 560,
         "color": 1

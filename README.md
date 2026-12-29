@@ -50,7 +50,7 @@ Standalone Apify integrations do not apply these categories.
 
 ## Duplicate protection
 
-Apify can deliver a success webhook more than once. The n8n workflows skip a repeated delivery when the same run ID or dataset ID was already accepted, and they do that before calling the validation Actors. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download.
+Apify can deliver a success webhook more than once. The n8n workflows skip a repeated delivery when the same run ID or dataset ID was already accepted, and they do that before calling the validation Actors. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download. The Google Sheets write and the Sheets duplicate check are unverified until a real Sheets write succeeds.
 
 Standalone Apify integrations do not share that processed-ID record. A repeated delivery can start another paid validation run. Details are in each folder README.
 
@@ -60,11 +60,13 @@ Standalone Apify integrations do not share that processed-ID record. A repeated 
 - The website check reports whether a site responded at that moment. It is not a trust guarantee, and it does not prove ownership.
 - Email verification cannot guarantee deliverability. Role-based and catch-all addresses can be marked risky.
 - Scraping costs are separate and extra to the validation prices in the table.
-- Every Actor start sends `maxTotalChargeUsd` and `maxItems`. Default validation caps are `maxRecords` times the documented per-item price, plus a 20 percent buffer. Raise the scraper cap if a scrape needs more than the default $5.
+- Every Actor start sends `maxTotalChargeUsd`, which is the spending control. Default validation caps are `maxRecords` times the documented per-item price, plus a 20 percent buffer. The default scraper spending cap is $1.00. Raise it if a scrape needs more.
+- `maxItems` does not limit spending on these pay-per-event Actors. It is only a result or record-count hint where the Actor respects it.
+- Standalone Apify integrations pass the scraper dataset ID in `datasetId`. The checker Actors get read-only access to only the dataset passed to them.
 
 ## Testing status
 
-Validated offline only, with no end-to-end production run yet. The templates were not imported into a live n8n instance or executed on Apify as part of publishing this repository.
+Validated offline only, with no end-to-end production run yet. The templates were not imported into a live n8n instance or executed on Apify as part of publishing this repository. The Google Sheets write and Sheets duplicate check in template 01 are unverified until a real Sheets write succeeds.
 
 Run `python3 validate.py` and `node test_classification.js` from the repository root to parse every JSON file and check the classification samples without network access.
 

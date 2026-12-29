@@ -84,6 +84,21 @@ def check_integration(path: Path) -> None:
     headers = ((safe.get("body") or {}).get("headersTemplate")) or ""
     if "REPLACE_WITH_SECRET_WHEN_CONFIGURING" not in headers:
         fail(f"{path.relative_to(ROOT)} webhook secret is not a placeholder")
+    bodies = [safe.get("body") or {}]
+    for item in data.get("directActorIntegrations") or []:
+        bodies.append(((item.get("webhookRequest") or {}).get("body")) or {})
+        console = ((item.get("consoleSetup") or {}).get("actorInput")) or {}
+        if console.get("datasetId") != "{{resource.defaultDatasetId}}":
+            fail(f"{path.relative_to(ROOT)} console input is missing datasetId")
+    for body in bodies:
+        if body.get("shouldInterpolateStrings") is not True:
+            fail(f"{path.relative_to(ROOT)} webhook must interpolate strings")
+        try:
+            payload = json.loads(body.get("payloadTemplate") or "")
+        except Exception:
+            fail(f"{path.relative_to(ROOT)} payloadTemplate is not valid JSON")
+        if payload.get("datasetId") != "{{resource.defaultDatasetId}}":
+            fail(f"{path.relative_to(ROOT)} payload is missing datasetId")
 
 
 def main() -> None:
@@ -127,6 +142,16 @@ def main() -> None:
         configure = next(node for node in workflow["nodes"] if node["name"] == "Configure workflow")
         if configure.get("type") != "n8n-nodes-base.set":
             fail(f"{folder} Configure workflow must be an Edit Fields Set node")
+        scraper_cap = next(
+            (
+                assignment.get("value")
+                for assignment in configure["parameters"]["assignments"]["assignments"]
+                if assignment.get("name") == "scraperMaxTotalChargeUsd"
+            ),
+            None,
+        )
+        if scraper_cap != 1:
+            fail(f"{folder} default scraper spending cap must be 1")
         if "Overview" not in names:
             fail(f"{folder} is missing the overview sticky note")
         for node in workflow["nodes"]:

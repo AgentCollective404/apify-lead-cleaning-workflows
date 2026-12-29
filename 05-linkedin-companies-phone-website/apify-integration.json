@@ -156,7 +156,7 @@
     "apifyOnly": "Direct Actor integrations can start another paid run if Apify delivers the success webhook more than once. The payload includes the source run ID. Creating the webhook uses idempotencyKey so the webhook itself is not duplicated."
   },
   "runOptions": {
-    "note": "Pass these as query parameters on Actor run URLs. They are spending caps, not Actor input fields. maxItems applies where the Actor is pay-per-result. Scraping caps are separate from validation prices.",
+    "note": "Pass these as query parameters on Actor run URLs. maxTotalChargeUsd is the spending control. maxItems does not limit spending on these pay-per-event Actors; it is only a result or record-count hint where the Actor respects it. The default scraper spending cap in n8n is $1.00.",
     "defaultsFor1000Records": {
       "websiteMaxTotalChargeUsd": 0.9,
       "emailMaxTotalChargeUsd": 1.19,
@@ -164,5 +164,13 @@
       "maxItems": 1000,
       "buffer": "Validation caps are maxRecords times the documented per-item price, plus a 20 percent buffer."
     }
+  },
+  "datasetAccess": {
+    "inputField": "datasetId",
+    "resourceType": "dataset",
+    "resourcePermissions": [
+      "READ"
+    ],
+    "note": "The checker Actors receive read-only access to only the dataset ID passed in datasetId."
   }
 }

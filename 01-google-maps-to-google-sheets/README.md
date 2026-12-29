@@ -68,7 +68,7 @@ Clean and partially verified rows are upserted to Google Sheets. `requires_revie
 Protected:
 
 - A repeated Apify webhook with the same run ID or dataset ID is skipped in **Check duplicate delivery** before any validation Actor starts. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
-- Google Sheets uses append-or-update on `dedupe_key`, which is `placeId` when present.
+- Google Sheets uses append-or-update on `dedupe_key`, which is `placeId` when present. This Sheets write and the Sheets duplicate check are unverified until a real Sheets write succeeds.
 - The review CSV keeps the first row for each `dedupe_key`.
 
 Not protected:
@@ -122,18 +122,20 @@ Direct integrations cannot classify rows, upsert Sheets, or skip a repeated paid
 
 ## Spending caps
 
-Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. These are bill caps, not Actor input fields.
+Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. `maxTotalChargeUsd` is the spending control. `maxItems` does not limit spending on these pay-per-event Actors. It is only a result or record-count hint where the Actor respects it.
 
-Default caps for `maxRecords` = 1,000, using the documented validation price plus a 20 percent buffer:
+Default values for `maxRecords` = 1,000. Validation spending caps use the documented price plus a 20 percent buffer:
 
-| Run | maxTotalChargeUsd | maxItems |
+| Run | maxTotalChargeUsd | maxItems hint |
 |---|---:|---:|
 | Website check | 0.90 | 1000 |
 | Email check | 1.19 | 1000 |
 | Phone check | 0.96 | 1000 |
-| Google Maps scraper | 5.00 | 1000 |
+| Google Maps scraper | 1.00 | 1000 |
 
-The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the validation caps with the same formula. `maxItems` limits charged items only on pay-per-result Actors. The same caps are on the direct Actor run URLs in `apify-integration.json`.
+The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the validation spending caps with the same formula. The same query parameters are on the direct Actor run URLs in `apify-integration.json`.
+
+The checker Actors receive the source dataset ID in `datasetId`. They get read-only access to only the dataset passed to them.
 
 ## Cost per 1,000 records
 
@@ -158,4 +160,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-Validated offline only, with no end-to-end production run yet. Not imported into a live n8n instance or executed on Apify.
+Validated offline only, with no end-to-end production run yet. Not imported into a live n8n instance or executed on Apify. The Google Sheets write and Sheets duplicate check are unverified until a real Sheets write succeeds.

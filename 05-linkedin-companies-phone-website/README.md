@@ -93,17 +93,19 @@ Direct integrations cannot classify rows, combine results, or prevent a repeated
 
 ## Spending caps
 
-Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. These are bill caps, not Actor input fields.
+Every HTTP request that starts an Apify Actor run passes `maxTotalChargeUsd` and `maxItems` as query parameters. `maxTotalChargeUsd` is the spending control. `maxItems` does not limit spending on these pay-per-event Actors. It is only a result or record-count hint where the Actor respects it.
 
 Default caps for `maxRecords` = 1,000, using the documented validation price plus a 20 percent buffer:
 
-| Run | maxTotalChargeUsd | maxItems |
+| Run | maxTotalChargeUsd | maxItems hint |
 |---|---:|---:|
 | Website check | 0.90 | 1000 |
 | Phone check | 0.96 | 1000 |
-| LinkedIn company scraper | 5.00 | 1000 |
+| LinkedIn company scraper | 1.00 | 1000 |
 
-The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the validation caps with the same formula. The same caps are on the direct Actor run URLs in `apify-integration.json`.
+The scraper cap is a starting limit, not a quoted scrape price. Scraping costs are separate and extra. If you raise `maxRecords`, raise the validation spending caps with the same formula. The same query parameters are on the direct Actor run URLs in `apify-integration.json`.
+
+The checker Actors receive the source dataset ID in `datasetId`. They get read-only access to only the dataset passed to them.
 
 ## Cost per 1,000 records
 

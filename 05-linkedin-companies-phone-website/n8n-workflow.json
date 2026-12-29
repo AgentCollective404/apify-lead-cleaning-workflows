@@ -49,7 +49,7 @@
             {
               "id": "cc334337-9aac-5b60-bf71-089de05e899b",
               "name": "scraperMaxTotalChargeUsd",
-              "value": 5,
+              "value": 1,
               "type": "number"
             },
             {
@@ -1238,7 +1238,7 @@
     },
     {
       "parameters": {
-        "content": "### How it works\nThis workflow helps directory and CRM teams refresh LinkedIn company records by checking phone format and website status with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, and writes clean, partially_verified, and requires_review CSV files. It does not check email.\n\n### Setup\nAdd an Apify Header Auth credential and replace the company URL in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Validation for 1,000 records is about $1.55 if both checks run. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd and maxItems caps.\n\n### Customization\nChange the company URL, maxRecords, default country, and spending caps in Configure workflow.\n",
+        "content": "### How it works\nThis workflow helps directory and CRM teams refresh LinkedIn company records by checking phone format and website status with Agent Assurance validation tools. It scrapes or reuses a dataset, skips a repeated webhook, and writes clean, partially_verified, and requires_review CSV files. It does not check email.\n\n### Setup\nAdd an Apify Header Auth credential and replace the company URL in Configure workflow. Leave approvedToRunPaidChecks false until you are ready. Validation for 1,000 records is about $1.55 if both checks run. Scraping costs are separate and extra. Each Actor start sends maxTotalChargeUsd as the spending cap. maxItems is only a result-count hint where the Actor respects it.\n\n### Customization\nChange the company URL, maxRecords, default country, and spending caps in Configure workflow.\n",
         "height": 520,
         "width": 560,
         "color": 1
