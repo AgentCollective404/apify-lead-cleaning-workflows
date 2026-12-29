@@ -227,6 +227,41 @@ function acceptDelivery(processedIds, runId, datasetId, stamped) {
   };
 }
 
+function applyLeadSheet(existingRows, incomingRows, checkedAt) {
+  const rows = (existingRows || []).map((row) => ({ ...row }));
+  const indexByKey = new Map();
+  rows.forEach((row, index) => {
+    const key = String((row && row.dedupe_key) || '');
+    if (key && !indexByKey.has(key)) indexByKey.set(key, index);
+  });
+  const stampedAt = checkedAt || new Date().toISOString();
+  for (const incoming of incomingRows || []) {
+    const key = String((incoming && incoming.dedupe_key) || '');
+    if (!key) continue;
+    const status = String((incoming && incoming.record_status) || '');
+    if (status === 'clean' || status === 'partially_verified') {
+      const next = { ...incoming, last_checked_at: stampedAt };
+      if (indexByKey.has(key)) {
+        rows[indexByKey.get(key)] = { ...rows[indexByKey.get(key)], ...next };
+      } else {
+        indexByKey.set(key, rows.length);
+        rows.push(next);
+      }
+      continue;
+    }
+    if (status === 'requires_review' && indexByKey.has(key)) {
+      const current = rows[indexByKey.get(key)];
+      rows[indexByKey.get(key)] = {
+        ...current,
+        record_status: 'requires_review',
+        review_reason: incoming.review_reason || '',
+        last_checked_at: stampedAt,
+      };
+    }
+  }
+  return rows;
+}
+
 module.exports = {
   primaryChannel,
   emailOutcome,
@@ -241,4 +276,5 @@ module.exports = {
   alreadyProcessed,
   recordProcessed,
   acceptDelivery,
+  applyLeadSheet,
 };

@@ -58,12 +58,12 @@ Email is the primary channel. A risky email goes to `requires_review` even if th
 Protected:
 
 - A repeated Apify webhook with the same run ID or dataset ID is skipped before any validation Actor starts.
-- When this workflow starts the scraper, it records that run ID and dataset ID before the paid checks. A later webhook for the same scrape is skipped, so the paid checks run once.
+- When this workflow starts the scraper, it records that run ID and dataset ID before the paid checks. A later webhook for the same scrape is skipped, so the paid checks run once. A manual start followed by that success webhook checks the scrape only once.
 - Each CSV keeps the first row for each `dedupe_key`, which is the Facebook `pageId` when present.
 
 Not protected:
 
-- A new manual scrape creates a new run ID and dataset ID and can run the checks again. Rechecking the same dataset requires clearing the workflow static data.
+- Checking the same dataset again requires clearing the workflow static data.
 - A CSV download is a snapshot. It does not update a previous file on disk.
 - Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 

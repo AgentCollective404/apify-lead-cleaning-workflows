@@ -55,13 +55,13 @@ Email is the primary channel. A risky result requires review.
 Protected:
 
 - A repeated Apify webhook with the same run ID or dataset ID is skipped before the email Actor starts.
-- When this workflow starts the scraper, it records that run ID and dataset ID before the paid check. A later webhook for the same scrape is skipped, so the paid check runs once.
+- When this workflow starts the scraper, it records that run ID and dataset ID before the paid check. A later webhook for the same scrape is skipped, so the paid check runs once. A manual start followed by that success webhook checks the scrape only once.
 - Each CSV keeps the first row for each `dedupe_key`, which is the normalized email when present.
 - A later copy of the same Send email is marked `requires_review` as a duplicate.
 
 Not protected:
 
-- A new manual scrape creates a new run ID and dataset ID and can run the check again. Rechecking the same dataset requires clearing the workflow static data.
+- Checking the same dataset again requires clearing the workflow static data.
 - Standalone Apify integrations can start another paid run if the success webhook is delivered more than once.
 
 ## Input field mapping

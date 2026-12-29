@@ -2,7 +2,7 @@
 'use strict';
 
 const assert = require('assert');
-const { channelOutcome, classifyRecord, stableKey, filterSourceRecords, acceptDelivery, recordProcessed } = require('./classify');
+const { channelOutcome, classifyRecord, stableKey, filterSourceRecords, acceptDelivery, recordProcessed, applyLeadSheet } = require('./classify');
 
 function classify(checks, values, results, extra) {
   const channelOutcomes = {};
@@ -283,6 +283,50 @@ assert.strictEqual(freshWebhook.accepted, true);
 const secondDelivery = acceptDelivery(freshWebhook.processedIds, 'run-other', 'dataset-other');
 assert.strictEqual(secondDelivery.accepted, false);
 console.log('PASS manual scrape IDs block a later webhook for the same run or dataset');
+
+const savedSheet = applyLeadSheet(
+  [],
+  [
+    {
+      dedupe_key: 'id:place-1',
+      name: 'Acme Dental',
+      record_status: 'clean',
+      review_reason: '',
+      phone: '+12155550100',
+    },
+  ],
+  '2026-12-01T00:00:00.000Z'
+);
+assert.strictEqual(savedSheet.length, 1);
+assert.strictEqual(savedSheet[0].record_status, 'clean');
+assert.strictEqual(savedSheet[0].last_checked_at, '2026-12-01T00:00:00.000Z');
+const deteriorated = applyLeadSheet(
+  savedSheet,
+  [
+    {
+      dedupe_key: 'id:place-1',
+      name: 'Acme Dental',
+      record_status: 'requires_review',
+      review_reason: 'website: https://acme.example (down)',
+      phone: '+12155550100',
+    },
+    {
+      dedupe_key: 'id:place-new',
+      name: 'New Review Only',
+      record_status: 'requires_review',
+      review_reason: 'email: not provided',
+    },
+  ],
+  '2026-12-29T12:00:00.000Z'
+);
+assert.strictEqual(deteriorated.length, 1);
+assert.strictEqual(deteriorated[0].dedupe_key, 'id:place-1');
+assert.strictEqual(deteriorated[0].record_status, 'requires_review');
+assert.strictEqual(deteriorated[0].review_reason, 'website: https://acme.example (down)');
+assert.strictEqual(deteriorated[0].last_checked_at, '2026-12-29T12:00:00.000Z');
+assert.strictEqual(deteriorated[0].name, 'Acme Dental');
+assert.strictEqual(deteriorated[0].phone, '+12155550100');
+console.log('PASS a saved lead that later requires review is flagged in place and is not appended');
 
 if (failed) {
   console.error(failed + ' classification tests failed');

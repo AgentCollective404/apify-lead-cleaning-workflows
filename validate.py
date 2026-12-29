@@ -169,6 +169,22 @@ def main() -> None:
             fail(f"{folder} default scraper spending cap must be 1")
         if "Overview" not in names:
             fail(f"{folder} is missing the overview sticky note")
+        if folder == "01-google-maps-to-google-sheets":
+            if workflow.get("name") != "Find and Validate Google Maps Business Leads with Apify and Google Sheets":
+                fail("template 01 workflow name is out of date")
+            update = next((node for node in workflow["nodes"] if node["name"] == "Update deteriorated leads in Google Sheets"), None)
+            if not update or update.get("type") != "n8n-nodes-base.googleSheets":
+                fail("template 01 is missing the Google Sheets update for deteriorated leads")
+            params = update.get("parameters") or {}
+            matching = ((params.get("columns") or {}).get("matchingColumns")) or []
+            if params.get("operation") != "update" or matching != ["dedupe_key"]:
+                fail("template 01 deteriorated-lead write must be an update matched on dedupe_key")
+            prepare_update = next(node for node in workflow["nodes"] if node["name"] == "Prepare deteriorated sheet rows")
+            prepare_upsert = next(node for node in workflow["nodes"] if node["name"] == "Prepare sheet rows")
+            if "last_checked_at" not in prepare_update["parameters"]["jsCode"] or "requires_review" not in prepare_update["parameters"]["jsCode"]:
+                fail("template 01 deteriorated sheet rows must set last_checked_at for requires_review")
+            if "last_checked_at" not in prepare_upsert["parameters"]["jsCode"]:
+                fail("template 01 upserted sheet rows must set last_checked_at")
         for node in workflow["nodes"]:
             if node.get("name", "").startswith("Start ") and node.get("type") == "n8n-nodes-base.httpRequest":
                 url = str((node.get("parameters") or {}).get("url") or "")

@@ -10,7 +10,7 @@ Validation cost is per 1,000 records and covers the checks only. Scraping costs 
 
 | Template | Folder | Checks | n8n workflow | Standalone Apify integration | Validation cost per 1,000 records |
 |---|---|---|---|---|---:|
-| Find Local Business Leads on Google Maps, Verify Emails, Phones and Websites, and Save Clean Leads to Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
+| Find and Validate Google Maps Business Leads with Apify and Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert, and an update-only flag when a saved lead later needs review | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
 | Facebook Pages contact checks | [02-facebook-pages-contact-checks](02-facebook-pages-contact-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Can start the three checks on the raw dataset. Does not classify rows or write one combined file. | $2.54 |
 | Leads email verification CSV | [03-leads-email-verification-csv](03-leads-email-verification-csv/) | email | Full path: email check, classification, duplicate skip, three CSV files | Can start the email check. Does not classify rows or drop duplicate emails. | $0.99 |
 | Contact details, all checks | [04-contact-details-all-checks](04-contact-details-all-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Email and phone only. Website checks need n8n because the recommended field is `originalStartUrl`. | $2.54 |
@@ -50,7 +50,7 @@ Standalone Apify integrations do not apply these categories.
 
 ## Duplicate protection
 
-Apify can deliver a success webhook more than once. The n8n workflows record a scraper run ID and dataset ID before the paid checks, including when the workflow started that scrape itself. A later webhook for the same run or dataset is skipped before the validation Actors start. Google Sheets rows are upserted on `dedupe_key`. CSV files drop later rows with the same `dedupe_key` inside that download. The Google Sheets write and the Sheets duplicate check are still not live-verified.
+Apify can deliver a success webhook more than once. The n8n workflows record a scraper run ID and dataset ID before the paid checks, including when the workflow started that scrape itself. A later webhook for the same run or dataset is skipped before the validation Actors start, so one scrape is checked only once. Google Sheets rows are upserted on `dedupe_key`. In the Google Maps workflow, a saved lead that later needs review is updated in place and is not appended again. CSV files drop later rows with the same `dedupe_key` inside that download. The Google Sheets write, upsert, and update-only review flag are still not live-verified.
 
 Standalone Apify integrations do not share that processed-ID record. A repeated delivery can start another paid validation run. Details are in each folder README.
 

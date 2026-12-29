@@ -1,6 +1,8 @@
-# Find Local Business Leads on Google Maps, Verify Emails, Phones and Websites, and Save Clean Leads to Google Sheets
+# Find and Validate Google Maps Business Leads with Apify and Google Sheets
 
-Find local businesses on Google Maps, check their websites, email addresses and phone numbers, and upsert the classified businesses into Google Sheets. Rows that need review are also exported as a CSV file.
+Turn Google Maps search results into a qualified business contact list. Automatically check websites, email addresses and phone number formats, separate questionable records, and update Google Sheets without creating duplicate leads.
+
+Agent Assurance validation tools run those website, email, and phone checks after the Google Maps scrape. Rows that need review are also exported as a CSV file.
 
 **Email enrichment is off by default.** `compass/crawler-google-places` does not collect emails unless contact enrichment is enabled. That enrichment is a separate scraper charge, extra to the validation prices below. To turn it on, set `scrapeContacts` to `true` in **Configure workflow**. Without enrichment, this template checks phone numbers and websites only. The email check is skipped when no emails are present.
 
@@ -19,6 +21,7 @@ Validation Actors from Agent Assurance: [Email Verifier Lead Cleaner](https://ap
 | Three-way classification | Yes | No |
 | Skip a repeated webhook before paid checks | Yes | No |
 | Upsert Google Sheets on `dedupe_key` | Yes | No |
+| Flag a saved lead that later needs review | Yes, update only | No |
 
 The recommended website check needs n8n. Do not treat the standalone Apify route as full coverage for this template.
 
@@ -32,7 +35,7 @@ The recommended website check needs n8n. Do not treat the standalone Apify route
 1. In n8n, choose **Import from File** and select `n8n-workflow.json`.
 2. Create a **Header Auth** credential named `Apify API token`. Set **Name** to `Authorization` and **Value** to `Bearer YOUR_APIFY_TOKEN`. Select it in every HTTP Request node. Never put the token in the workflow file.
 3. Edit the **Configure workflow** Edit Fields node. Set the search query, location, `googleSheetId`, and spending caps. Leave `scrapeContacts` false unless you want paid email enrichment.
-4. Open **Upsert leads in Google Sheets** and select your Google account. The sheet ID and tab come from **Configure workflow**. Create a tab named `Leads`.
+4. Open **Upsert leads in Google Sheets** and **Update deteriorated leads in Google Sheets**, and select your Google account on both. The sheet ID and tab come from **Configure workflow**. Create a tab named `Leads`. If the tab already has headers, include `dedupe_key`, `record_status`, `review_reason`, and `last_checked_at`.
 5. Set `approvedToRunPaidChecks` to `true` and run manually. It is initially false, which stops the workflow before any Apify run. Start with a small list.
 6. To reuse an existing scrape, enter its dataset ID in `existingDatasetId`. This skips the scraper.
 
@@ -61,7 +64,9 @@ Limits:
 
 Email is the primary channel when this template checks email. A risky email, such as a catch-all or role address marked Review, goes to `requires_review` even if the phone format is valid.
 
-Clean and partially verified rows are upserted to Google Sheets. `requires_review` rows go to the review CSV. `review_reason` lists missing, failed, risky, or conflicting fields. If a group has no rows, its output node produces no file.
+Clean and partially verified rows are upserted to Google Sheets on `dedupe_key`. Each upserted row gets `last_checked_at`.
+
+`requires_review` rows go to the review CSV. If that same `dedupe_key` is already in the sheet, **Update deteriorated leads in Google Sheets** updates the existing row only. It sets `record_status` to `requires_review`, writes `review_reason`, and sets `last_checked_at`. It never appends a new row. A review row that was never saved stays out of the sheet and remains in the CSV. `review_reason` lists missing, failed, risky, or conflicting fields. If a group has no rows, its output node produces no file.
 
 ## Duplicate protection
 
@@ -70,14 +75,13 @@ Protected:
 - A repeated Apify webhook with the same run ID or dataset ID is skipped in **Check duplicate delivery** before any validation Actor starts. The payload includes `runId`, `datasetId`, `finishedAt`, and `idempotencyKey`.
 - When this workflow starts the scraper, **Capture scraper run** records that run ID and dataset ID in the same processed-ID record. If the automatic webhook is also enabled, the later success webhook for that scrape is skipped, so the paid checks run once.
 - Reusing an existing dataset ID is recorded the same way before the paid checks.
-- Google Sheets uses append-or-update on `dedupe_key`, which is `placeId` when present. This Sheets write and the Sheets duplicate check are still not live-verified.
+- Google Sheets upserts clean and partially verified rows on `dedupe_key`, which is `placeId` when present. A saved row that later needs review is updated in place on the same key. These Sheets writes are still not live-verified.
 - The review CSV keeps the first row for each `dedupe_key`.
+- One scraper run or dataset is checked only once. A manual start records the run ID and dataset ID before the paid checks, so the later success webhook for that same scrape does not start those checks again.
 
 Not protected:
 
-- A new manual scrape creates a new run ID and dataset ID and can run the checks again. Rechecking the same dataset requires clearing the workflow static data.
-- If the first accepted run fails after the ID is recorded, that same run or dataset will not retry automatically.
-- Sheets upsert still updates the same `dedupe_key` instead of adding a second row when a new scrape is checked again.
+- If the first accepted run fails after the ID is recorded, that same run or dataset will not retry automatically. Clear the workflow static data to check that dataset again.
 - Standalone Apify integrations do not use the n8n processed-ID record. A repeated delivery can start another paid run.
 
 ## Input field mapping
@@ -99,7 +103,9 @@ Other copied fields:
 - `city` ← `city`
 - `country` ← `countryCode`
 
-Output columns: `source_id`, `name`, `profile_url`, `address`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `source_dataset`, `dedupe_key`.
+Output columns: `source_id`, `name`, `profile_url`, `address`, `city`, `country`, `email`, `email_status`, `email_suggestion`, `phone`, `phone_status`, `website`, `website_status`, `record_status`, `review_reason`, `last_checked_at`, `source_dataset`, `dedupe_key`.
+
+`last_checked_at` is the UTC time of the latest check. Clean and partially verified upserts write the full row, including `last_checked_at`. A later `requires_review` result updates only `record_status`, `review_reason`, and `last_checked_at` on the existing row.
 
 The workflow sends each distinct value once and attaches the result to every matching original record. Missing values are skipped.
 
@@ -156,7 +162,7 @@ Verified Web Extract is not run by this template. If added separately, it accept
 ## Notes
 
 - The n8n workflow sends only the website field. It never uses the Google Maps listing in `url`, which is kept only as the profile link.
-- Google Sheets: an empty `Leads` tab gets its headers automatically. If the tab already has headers, they must include `dedupe_key` and the other output columns.
+- Google Sheets: an empty `Leads` tab gets its headers from the first upsert. If the tab already has headers, they must include `dedupe_key`, `record_status`, `review_reason`, `last_checked_at`, and the other output columns. The review update needs that header row, and it updates a row only when `dedupe_key` already exists.
 - Notice and empty non-record rows are dropped before the `maxRecords` check. The limit applies to real place records only. An unavailable place keeps its input URL, gets a unique dedupe key, and lands in `requires_review`.
 - The workflow stops before validation if the real source records exceed `maxRecords` (default 1,000; maximum 5,000). The scraper has already run by then, so limit the scraper itself too.
 - Checks run sequentially, and a check is skipped when there are no values for it. Failed or aborted runs stop the workflow. Paid start requests are not retried automatically.
@@ -164,4 +170,4 @@ Verified Web Extract is not run by this template. If added separately, it accept
 
 ## Testing status
 
-All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert is still not live-verified (a CSV stand-in was used).
+All 5 templates passed capped live tests on Dec 29, 2026, in n8n manual mode, webhook mode, duplicate replays, secret rejection, and the Apify-only route. Google Sheets write/upsert, and the update-only flag for a saved lead that later needs review, are still not live-verified (a CSV stand-in was used).
