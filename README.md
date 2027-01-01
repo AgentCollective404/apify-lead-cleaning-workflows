@@ -1,8 +1,12 @@
-# Apify lead cleaning workflows
+# Agent Assurance: Find and Validate Google Maps Business Leads with Apify and Google Sheets
 
-Ready-made n8n and Apify workflows that clean scraped leads by checking emails, phone numbers, and websites.
+**Featured workflow — start here:** [01 — Google Maps to Google Sheets template](https://github.com/AgentCollective404/apify-lead-cleaning-workflows/tree/main/01-google-maps-to-google-sheets). Find local businesses through Apify, check their websites, email addresses and phone number formats, and save the results to Google Sheets without duplicate businesses.
 
-Each folder is one importable n8n workflow, plus Apify integration settings and a setup guide. The workflows collect business or lead records with a scraper, then send contact fields to Agent Assurance lead validation tools.
+The template is free. Running it charges your Apify account. See the setup guide for costs, setup steps and testing limits.
+
+This repository contains ready-made n8n and Apify workflows that clean scraped leads. Each folder is one importable n8n workflow, plus Apify integration settings and a setup guide.
+
+**Tried the template?** [Open a GitHub issue](https://github.com/AgentCollective404/apify-lead-cleaning-workflows/issues/new) and tell us, if you wish, where you found it, whether it worked, and whether you ran it more than once. Please don't include passwords, access tokens or anyone's contact details.
 
 ## Templates
 
@@ -10,7 +14,7 @@ Validation cost is per 1,000 records and covers the checks only. Scraping costs 
 
 | Template | Folder | Checks | n8n workflow | Standalone Apify integration | Validation cost per 1,000 records |
 |---|---|---|---|---|---:|
-| Find and Validate Google Maps Business Leads with Apify and Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert, and an update-only flag when a saved lead later needs review | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
+| **Featured:** Find and Validate Google Maps Business Leads with Apify and Google Sheets | [01-google-maps-to-google-sheets](01-google-maps-to-google-sheets/) | website, email, phone | Full path: field mapping, three-way classification, duplicate skip, Sheets upsert, and an update-only flag when a saved lead later needs review | Email and phone only. Website checks need n8n because a missing website must not fall back to the Google Maps listing URL. Email checks also need scraper contact enrichment. | $2.54 |
 | Facebook Pages contact checks | [02-facebook-pages-contact-checks](02-facebook-pages-contact-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Can start the three checks on the raw dataset. Does not classify rows or write one combined file. | $2.54 |
 | Leads email verification CSV | [03-leads-email-verification-csv](03-leads-email-verification-csv/) | email | Full path: email check, classification, duplicate skip, three CSV files | Can start the email check. Does not classify rows or drop duplicate emails. | $0.99 |
 | Contact details, all checks | [04-contact-details-all-checks](04-contact-details-all-checks/) | website, email, phone | Full path: mapping, classification, duplicate skip, three CSV files | Email and phone only. Website checks need n8n because the recommended field is `originalStartUrl`. | $2.54 |
